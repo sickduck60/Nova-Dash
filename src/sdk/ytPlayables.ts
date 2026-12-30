@@ -111,18 +111,20 @@ class YouTubePlayablesService {
 
   public async loadData(): Promise<string> {
     const yt = window.ytgame;
-    if (this.isInPlayablesEnv() && yt) {
+    let sdkRaw = '';
+    if (yt?.game?.loadData) {
       try {
-        const raw = await yt.game.loadData();
-        this.dataLoaded = true;
-        return raw || '';
+        sdkRaw = (await yt.game.loadData()) || '';
       } catch {
-        this.dataLoaded = true;
-        return '';
+        sdkRaw = '';
       }
     }
 
     this.dataLoaded = true;
+    if (sdkRaw || this.isInPlayablesEnv()) {
+      return sdkRaw;
+    }
+
     try {
       return localStorage.getItem('nova_dash_save_v1') ?? '';
     } catch {
@@ -133,21 +135,24 @@ class YouTubePlayablesService {
   public async saveData(serialized: string): Promise<void> {
     // Requirement: loadData() must finish before saveData() is called
     if (!this.dataLoaded) return;
+    // Requirement: up to 3 MiB UTF-16 string
+    if (serialized.length * 2 > 3 * 1024 * 1024) return;
 
     const yt = window.ytgame;
-    if (this.isInPlayablesEnv() && yt) {
+    if (yt?.game?.saveData) {
       try {
         await yt.game.saveData(serialized);
       } catch {
         // Ignore transient save errors
       }
-      return;
     }
 
-    try {
-      localStorage.setItem('nova_dash_save_v1', serialized);
-    } catch {
-      // Ignore storage quota issues in local mode
+    if (!this.isInPlayablesEnv()) {
+      try {
+        localStorage.setItem('nova_dash_save_v1', serialized);
+      } catch {
+        // Ignore storage quota issues in local mode
+      }
     }
   }
 

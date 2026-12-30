@@ -5,6 +5,7 @@ import { HangarScene } from './scenes/HangarScene';
 import { GameScene } from './scenes/GameScene';
 import { LevelCompleteScene } from './scenes/LevelCompleteScene';
 import { GameOverScene } from './scenes/GameOverScene';
+import { ytPlayables } from './sdk/ytPlayables';
 
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
@@ -41,4 +42,12 @@ const config: Phaser.Types.Core.GameConfig = {
   ],
 };
 
-new Phaser.Game(config);
+const game = new Phaser.Game(config);
+
+ytPlayables.onPauseChange((paused) => {
+  if (paused) {
+    game.pause();
+  } else {
+    game.resume();
+  }
+});
