@@ -1,25 +1,47 @@
-# NOVA DASH — YouTube Playables 2D Game
+# NOVA DASH — YouTube Playables 2D Arcade Shooter
 
-A 2D arcade sector shooter built with **Phaser 3 + TypeScript + Vite**, integrated with the **YouTube Playables SDK (`ytgame`)** and all three monetization ad formats.
+A fast-paced, endless 2D arcade sector shooter built with **Phaser 3 + TypeScript + Vite**, designed in a crisp **900×1600 HiDPI pure-black AMOLED** style for **YouTube Playables** and mobile/desktop browsers.
 
-## Monetization & SDK Integration
+**Play Live:** https://sickduck60.github.io/Nova-Dash/
+
+---
+
+## Features
+
+- **Endless Escalating Sectors & Bosses:** Fight through Drones, Chargers, and Heavy Spinners (Sector 2+) before facing each Sector Boss, with a live wave progress chevron and boss target HUD.
+- **Touch & Desktop Controls:** 1:1 relative thumb-drag steering (`1.15×` touch sensitivity, multi-touch pointer tracking) plus mouse drag and `WASD` / Arrow keys with auto-fire.
+- **Ship Hangar & Upgrades:** Spend Star Coins earned in battle on **Hull Shield**, **Pulse Cannon**, **Star Magnet**, and **Multi-Barrel** upgrades.
+- **Zero-Dependency Audio & Visuals:** Procedural Web Audio synthesizer (with DynamicsCompressor + Pause menu & Main Menu sound toggles) and `2×` procedural vector sprites—zero external runtime asset or font requests.
+- **Tiny Bundle Size:** Packaged production bundle (`nova-dash-playable.zip`) is **~0.34 MiB**, well under YouTube Playables' 15 MiB / 30 MiB limits.
+
+---
+
+## YouTube Playables SDK (`ytgame`) & Monetization
 
 1. **Pre-roll Ads** (automatic):
    - `<script src="https://www.youtube.com/game_api/v1"></script>` loads first in `index.html`.
-   - `BootScene` draws the splash screen and calls `ytgame.game.firstFrameReady()`, loads cloud save data via `await ytgame.game.loadData()`, then `MenuScene` calls `ytgame.game.gameReady()`.
+   - `BootScene` draws the splash screen, calls `ytgame.game.firstFrameReady()`, awaits `ytgame.game.loadData()`, persists the normalized save, and `MenuScene` calls `ytgame.game.gameReady()`.
 2. **Interstitial Ads** (`ytgame.ads.requestInterstitialAd()`):
-   - Triggered **only at natural breakpoints** (after clearing a sector on **Next Sector**, or on **Play Again** after Game Over), respecting a 45s cooldown and pausing audio/gameplay while active.
+   - Triggered **only at natural breakpoints** (on **Next Sector** after clearing a boss, or **Play Again** on Game Over), respecting a 45-second cooldown while pausing gameplay and audio.
 3. **Rewarded Ads** (`ytgame.ads.requestRewardedAd(rewardId)`):
-   - Strictly opt-in buttons with unique non-PII `rewardId`s and a clear path to keep playing without watching an ad:
-     - `revive-second-chance-v1`: Revive + full shield once per run on Game Over
-     - `double-coins-bonus-v1`: 2x coins on Sector Clear
-     - `hangar-100-coins-v1`: +100 Star Coins supply drop in Ship Hangar
-4. **System Compliance**:
-   - Handles `ytgame.system.isAudioEnabled()`, `onAudioEnabledChange`, `onPause`, `onResume`, cloud saves (`loadData` before `saveData`), and score submission (`ytgame.engagement.sendScore`).
-   - Zero external runtime asset/font network calls.
+   - Strictly opt-in with unique non-PII `rewardId`s and always a clear path to continue without watching an ad:
+     - `revive-second-chance-v1` — Revive with full shield once per run on Game Over
+     - `double-coins-bonus-v1` — 2× Star Coins on Sector Clear
+     - `hangar-100-coins-v1` — +100 Star Coins supply drop in Ship Hangar
+4. **Certification Compliance**:
+   - Halts/resumes the entire Phaser game loop (`game.pause()` / `game.resume()`) and Web Audio via `ytgame.system.onPause()` / `onResume()`.
+   - Respects `ytgame.system.isAudioEnabled()` and `onAudioEnabledChange()`.
+   - Uses `ytgame.game.loadData()` before `saveData()` (under 3 MiB UTF-16) with local `localStorage` fallback only when `!ytgame.IN_PLAYABLES_ENV`, and submits integer scores via `ytgame.engagement.sendScore()`.
 
-## Commands
+---
 
-- `npm run dev` — Run locally with the built-in **Local Ad Simulator** (activates only when `ytgame.IN_PLAYABLES_ENV` is false).
-- `npm run build` — Type-check and build production bundle into `dist/`.
-- `npm run package` — Build and package `nova-dash-playable.zip` with `index.html` at the zip root for YouTube Playables upload.
+## Development & Packaging
+
+```bash
+npm install      # Install dependencies
+npm run dev      # Start local dev server with Local Ad Simulator
+npm run build    # Typecheck (tsc --noEmit) and build into dist/
+npm run package  # Build and create nova-dash-playable.zip for YouTube Playables
+```
+
+Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages via [.github/workflows/deploy.yml](.github/workflows/deploy.yml).
