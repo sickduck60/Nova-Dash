@@ -20,7 +20,7 @@ export class MenuScene extends Phaser.Scene {
   }
 
   public create(): void {
-    const { width, height } = this.scale;
+    const { width } = this.scale;
     const save = saveManager.get();
 
     createSpaceBackdrop(this);
@@ -149,21 +149,6 @@ export class MenuScene extends Phaser.Scene {
         align: 'center',
       }
     ).setOrigin(0.5);
-
-    // Compact SDK status pill
-    const envLabel = ytPlayables.isInPlayablesEnv()
-      ? 'YOUTUBE PLAYABLES SDK READY'
-      : 'LOCAL PLAYABLES AD SIMULATOR';
-    createPillBadge(
-      this,
-      width / 2,
-      height - 64,
-      envLabel,
-      0x0f172a,
-      0x334155,
-      '#64748b',
-      '17px'
-    );
 
     // Signal gameReady ONLY once interactive menu is rendered
     ytPlayables.signalGameReady();
