@@ -32,22 +32,22 @@ export class MenuScene extends Phaser.Scene {
     this.createSoundPill(width - 68, 72);
 
     // Hero title + pill subtitle
-    createPillBadge(this, width / 2, 142, 'ARCADE SECTOR RUNNER', 0x0f172a, 0x38bdf8, '#7dd3fc', '18px');
+    createPillBadge(this, width / 2, 142, 'ARCADE SECTOR RUNNER', 0x000000, 0x525252, '#d4d4d8', '18px');
 
     createText(this, width / 2, 224, 'NOVA DASH', {
       fontSize: '94px',
       fontStyle: 'bold',
-      color: '#f8fafc',
-      stroke: '#0284c7',
+      color: '#ffffff',
+      stroke: '#404040',
       strokeThickness: 8,
     }).setOrigin(0.5);
 
     // Dynamic Hero Ship Showcase: rotating radar ring + thruster glow + particle stream
     const heroY = 470;
-    this.add.circle(width / 2, heroY, 152, 0x0ea5e9, 0.06).setStrokeStyle(2, 0x38bdf8, 0.18);
+    this.add.circle(width / 2, heroY, 152, 0xffffff, 0.03).setStrokeStyle(2, 0x525252, 0.35);
     this.radarRing = this.buildRadarRing(width / 2, heroY);
 
-    const engineGlowOuter = this.add.circle(width / 2, heroY + 62, 54, 0x0ea5e9, 0.22);
+    const engineGlowOuter = this.add.circle(width / 2, heroY + 62, 54, 0xffffff, 0.14);
     const engineGlowCore = this.add.circle(width / 2, heroY + 56, 26, 0xfacc15, 0.42);
     this.tweens.add({
       targets: [engineGlowOuter, engineGlowCore],
@@ -67,7 +67,7 @@ export class MenuScene extends Phaser.Scene {
       alpha: { start: 0.95, end: 0 },
       lifespan: 460,
       frequency: 35,
-      tint: [0x38bdf8, 0xfacc15, 0xffffff],
+      tint: [0xffffff, 0xfacc15, 0xd4d4d8],
       follow: ship,
       followOffset: { x: 0, y: 78 },
     });
@@ -87,11 +87,11 @@ export class MenuScene extends Phaser.Scene {
     const tileY = 740;
     const tileW = 244;
     const tileH = 166;
-    this.createStatTile(width / 2 - 266, tileY, tileW, tileH, 'icon-trophy', 'BEST', `${save.highScore}`, '#f8fafc', 0xfacc15);
-    this.createStatTile(width / 2, tileY, tileW, tileH, 'icon-shield', 'SECTOR', `${save.highestSector}`, '#38bdf8', 0x38bdf8);
+    this.createStatTile(width / 2 - 266, tileY, tileW, tileH, 'icon-trophy', 'BEST', `${save.highScore}`, '#ffffff', 0xfacc15);
+    this.createStatTile(width / 2, tileY, tileW, tileH, 'icon-shield', 'SECTOR', `${save.highestSector}`, '#ffffff', 0x737373);
     this.createStatTile(width / 2 + 266, tileY, tileW, tileH, 'coin', 'COINS', `${save.coins}`, '#facc15', 0xfacc15);
 
-    // Primary Launch CTA (punchy, clean, no low-contrast subtext)
+    // Primary Launch CTA (pure black sleek surface with crisp white border)
     createNeonButton(
       this,
       width / 2,
@@ -100,9 +100,9 @@ export class MenuScene extends Phaser.Scene {
       118,
       `LAUNCH SECTOR ${save.highestSector}`,
       {
-        fill: 0x0ea5e9,
-        fillBottom: 0x0369a1,
-        stroke: 0x7dd3fc,
+        fill: 0x171717,
+        fillBottom: 0x000000,
+        stroke: 0xffffff,
         fontSize: '38px',
         radius: 34,
         icon: 'icon-play',
@@ -125,9 +125,9 @@ export class MenuScene extends Phaser.Scene {
       108,
       'SHIP HANGAR & PERKS',
       {
-        fill: 0x1e1b4b,
-        fillBottom: 0x0f172a,
-        stroke: 0xa855f7,
+        fill: 0x0d0d0d,
+        fillBottom: 0x000000,
+        stroke: 0x737373,
         fontSize: '32px',
         radius: 30,
         icon: 'icon-bolt',
@@ -180,7 +180,7 @@ export class MenuScene extends Phaser.Scene {
 
   private buildRadarRing(x: number, y: number): Phaser.GameObjects.Graphics {
     const g = this.add.graphics({ x, y });
-    g.lineStyle(3, 0x38bdf8, 0.45);
+    g.lineStyle(3, 0xffffff, 0.32);
     for (let i = 0; i < 4; i++) {
       const start = i * (Math.PI / 2) + 0.16;
       const end = start + Math.PI / 2 - 0.32;
@@ -188,7 +188,7 @@ export class MenuScene extends Phaser.Scene {
       g.arc(0, 0, 122, start, end, false);
       g.strokePath();
     }
-    g.lineStyle(2, 0xa855f7, 0.4);
+    g.lineStyle(2, 0x737373, 0.45);
     for (let i = 0; i < 4; i++) {
       const a = i * (Math.PI / 2);
       g.lineBetween(Math.cos(a) * 112, Math.sin(a) * 112, Math.cos(a) * 134, Math.sin(a) * 134);
@@ -207,12 +207,12 @@ export class MenuScene extends Phaser.Scene {
     valueColor: string,
     accent: number
   ): void {
-    createPanel(this, x, y, w, h, accent, 0x111a33, 0.9, 28);
+    createPanel(this, x, y, w, h, accent, 0x050505, 0.94, 28);
     this.add.image(x, y - 42, iconKey).setScale(iconKey === 'coin' ? 0.85 : 0.72);
     createText(this, x, y + 2, label, {
       fontSize: '19px',
       fontStyle: 'bold',
-      color: '#94a3b8',
+      color: '#a3a3a3',
       letterSpacing: 2,
     }).setOrigin(0.5);
     createText(this, x, y + 44, value, {
@@ -224,8 +224,8 @@ export class MenuScene extends Phaser.Scene {
 
   private createSoundPill(x: number, y: number): void {
     const bg = this.add
-      .circle(x, y, 40, 0x111a33, 0.92)
-      .setStrokeStyle(2.5, 0x38bdf8, 0.65);
+      .circle(x, y, 40, 0x000000, 0.94)
+      .setStrokeStyle(2.5, 0x525252, 0.85);
     const icon = this.add
       .image(x, y, soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on')
       .setScale(0.76);

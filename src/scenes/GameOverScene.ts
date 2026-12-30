@@ -34,32 +34,32 @@ export class GameOverScene extends Phaser.Scene {
   public create(): void {
     const { width, height } = this.scale;
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x040712, 0.8);
-    createPanel(this, width / 2, height / 2, 756, 980, 0xf43f5e, 0x111a33, 0.96, 40);
+    this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.86);
+    createPanel(this, width / 2, height / 2, 756, 980, 0xf43f5e, 0x050505, 0.98, 40);
 
-    createPillBadge(this, width / 2, 376, `SECTOR ${this.sector}`, 0x4c0519, 0xfb7185, '#fda4af', '20px');
+    createPillBadge(this, width / 2, 376, `SECTOR ${this.sector}`, 0x2a040f, 0xfb7185, '#fda4af', '20px');
 
     createText(this, width / 2, 452, 'SHIELD DEPLETED', {
       fontSize: '54px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setOrigin(0.5);
 
     // 2-Column Run Summary
-    createPanel(this, width / 2 - 165, 578, 300, 144, 0x38bdf8, 0x0f172a, 0.95, 26);
+    createPanel(this, width / 2 - 165, 578, 300, 144, 0x525252, 0x000000, 0.96, 26);
     createText(this, width / 2 - 165, 544, 'SCORE', {
       fontSize: '19px',
       fontStyle: 'bold',
-      color: '#94a3b8',
+      color: '#a3a3a3',
       letterSpacing: 2,
     }).setOrigin(0.5);
     createText(this, width / 2 - 165, 598, `${this.score}`, {
       fontSize: '40px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setOrigin(0.5);
 
-    createPanel(this, width / 2 + 165, 578, 300, 144, 0xfacc15, 0x0f172a, 0.95, 26);
+    createPanel(this, width / 2 + 165, 578, 300, 144, 0xfacc15, 0x000000, 0.96, 26);
     createText(this, width / 2 + 165, 544, 'COINS', {
       fontSize: '19px',
       fontStyle: 'bold',
@@ -139,9 +139,9 @@ export class GameOverScene extends Phaser.Scene {
       114,
       'PLAY AGAIN',
       {
-        fill: 0x0ea5e9,
-        fillBottom: 0x0369a1,
-        stroke: 0x7dd3fc,
+        fill: 0x171717,
+        fillBottom: 0x000000,
+        stroke: 0xffffff,
         fontSize: '34px',
         radius: 30,
         icon: 'icon-play',
@@ -171,7 +171,7 @@ export class GameOverScene extends Phaser.Scene {
       460,
       90,
       'MAIN MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px', radius: 26 },
+      { fill: 0x0a0a0a, fillBottom: 0x000000, stroke: 0x404040, fontSize: '28px', radius: 26 },
       async () => {
         if (this.busy) return;
         this.busy = true;

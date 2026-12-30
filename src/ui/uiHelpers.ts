@@ -67,7 +67,7 @@ export function createNeonButton(
   const drawButtonBg = (fillTop: number, fillBot: number | undefined, stroke: number) => {
     const bot = fillBot ?? darkenColor(fillTop, 0.72);
     bg.clear();
-    bg.fillStyle(0x020617, 0.55);
+    bg.fillStyle(0x000000, 0.75);
     bg.fillRoundedRect(-width / 2, -height / 2 + 8, width, height, radius);
     bg.lineStyle(10, stroke, 0.14);
     bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
@@ -231,24 +231,24 @@ export function createPanel(
   y: number,
   width: number,
   height: number,
-  strokeColor = 0x38bdf8,
-  fillColor = 0x111a33,
-  fillAlpha = 0.9,
+  strokeColor = 0x525252,
+  fillColor = 0x050505,
+  fillAlpha = 0.94,
   radius = 36
 ): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
-  const bottomColor = darkenColor(fillColor, 0.72);
+  const bottomColor = darkenColor(fillColor, 0.45);
   // Drop shadow
-  g.fillStyle(0x020617, 0.55);
+  g.fillStyle(0x000000, 0.75);
   g.fillRoundedRect(x - width / 2, y - height / 2 + 12, width, height, radius);
   // Subtle ambient rim
-  g.lineStyle(10, strokeColor, 0.1);
+  g.lineStyle(10, strokeColor, 0.08);
   g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, radius);
-  // Glass gradient fill
+  // Pure black glass gradient fill
   g.fillGradientStyle(fillColor, fillColor, bottomColor, bottomColor, fillAlpha);
   g.fillRoundedRect(x - width / 2, y - height / 2, width, height, radius);
   // Crisp border
-  g.lineStyle(2.5, strokeColor, 0.65);
+  g.lineStyle(2.5, strokeColor, 0.7);
   g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, radius);
   // Specular top sheen
   g.lineStyle(2, 0xffffff, 0.14);
@@ -295,20 +295,12 @@ export function createSpaceBackdrop(scene: Phaser.Scene): void {
   const { width, height } = scene.scale;
   const bg = scene.add.graphics().setDepth(-20);
 
-  // Deep vertical space gradient
-  bg.fillGradientStyle(0x060a18, 0x091128, 0x050814, 0x0a132c, 1);
+  // Pure black AMOLED space backdrop
+  bg.fillStyle(0x000000, 1);
   bg.fillRect(0, 0, width, height);
 
-  // Soft nebula glow blobs
-  bg.fillStyle(0x0ea5e9, 0.08);
-  bg.fillCircle(width * 0.82, height * 0.18, 340);
-  bg.fillStyle(0x7c3aed, 0.08);
-  bg.fillCircle(width * 0.15, height * 0.56, 380);
-  bg.fillStyle(0x0284c7, 0.06);
-  bg.fillCircle(width * 0.72, height * 0.86, 320);
-
-  // Subtle sci-fi grid lines
-  bg.lineStyle(1, 0x1e293b, 0.35);
+  // Subtle neutral hairline grid
+  bg.lineStyle(1, 0x171717, 0.55);
   for (let gx = 90; gx < width; gx += 150) {
     bg.lineBetween(gx, 0, gx, height);
   }

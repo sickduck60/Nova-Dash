@@ -236,33 +236,33 @@ export class GameScene extends Phaser.Scene {
 
     // Dark gradient vignette behind top HUD so text/pills stay legible over bright enemies/coins
     const hudVignette = this.add.graphics().setDepth(19);
-    hudVignette.fillGradientStyle(0x030612, 0x030612, 0x030612, 0x030612, 0.95, 0.95, 0, 0);
+    hudVignette.fillGradientStyle(0x000000, 0x000000, 0x000000, 0x000000, 0.96, 0.96, 0, 0);
     hudVignette.fillRect(0, 0, width, 210);
 
-    // Frosted top HUD bar
+    // Pure black top HUD bar
     const hudBg = this.add.graphics().setDepth(20);
-    hudBg.fillGradientStyle(0x060b1c, 0x060b1c, 0x0a132c, 0x0a132c, 0.88);
+    hudBg.fillStyle(0x000000, 0.92);
     hudBg.fillRect(0, 0, width, 146);
-    hudBg.lineStyle(2, 0x38bdf8, 0.24);
+    hudBg.lineStyle(2, 0x262626, 0.9);
     hudBg.lineBetween(0, 146, width, 146);
 
     // Left: Sector label + Score
     createText(this, 34, 22, `SECTOR ${this.sector}`, {
       fontSize: '21px',
       fontStyle: 'bold',
-      color: '#38bdf8',
+      color: '#a3a3a3',
       letterSpacing: 2,
     }).setDepth(21);
 
     this.hudScore = createText(this, 34, 52, `${this.score}`, {
       fontSize: '42px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setDepth(21);
 
     // Center: Coin Pill
     const coinPill = this.add.graphics().setDepth(21);
-    coinPill.fillStyle(0x111a33, 0.94);
+    coinPill.fillStyle(0x000000, 0.95);
     coinPill.fillRoundedRect(width / 2 - 118, 26, 184, 58, 29);
     coinPill.lineStyle(2, 0xfacc15, 0.55);
     coinPill.strokeRoundedRect(width / 2 - 118, 26, 184, 58, 29);
@@ -284,17 +284,17 @@ export class GameScene extends Phaser.Scene {
     const shieldPillLeft = shieldPillRight - shieldPillW;
 
     const shieldPill = this.add.graphics().setDepth(21);
-    shieldPill.fillStyle(0x111a33, 0.94);
+    shieldPill.fillStyle(0x000000, 0.95);
     shieldPill.fillRoundedRect(shieldPillLeft, 26, shieldPillW, 58, 29);
-    shieldPill.lineStyle(2, 0x38bdf8, 0.55);
+    shieldPill.lineStyle(2, 0x525252, 0.8);
     shieldPill.strokeRoundedRect(shieldPillLeft, 26, shieldPillW, 58, 29);
 
     this.add.image(shieldPillLeft + 30, 55, 'icon-shield').setScale(0.62).setDepth(22);
     for (let i = 0; i < this.maxHp; i++) {
       const pipX = shieldPillLeft + 64 + i * pipStep;
       const pip = this.add
-        .rectangle(pipX, 55, 18, 30, 0x38bdf8)
-        .setStrokeStyle(2, 0x7dd3fc)
+        .rectangle(pipX, 55, 18, 30, 0xffffff)
+        .setStrokeStyle(2, 0xd4d4d8)
         .setDepth(22);
       this.shieldPips.push(pip);
     }
@@ -302,8 +302,8 @@ export class GameScene extends Phaser.Scene {
 
     // Pause button with generous 96x96 touch target
     const pauseBg = this.add
-      .circle(width - 56, 55, 34, 0x111a33, 0.95)
-      .setStrokeStyle(2.5, 0x38bdf8, 0.55)
+      .circle(width - 56, 55, 34, 0x000000, 0.95)
+      .setStrokeStyle(2.5, 0x525252, 0.85)
       .setDepth(21);
     const pauseIcon = this.add.image(width - 56, 55, 'icon-pause').setScale(0.65).setDepth(22);
 
@@ -338,11 +338,11 @@ export class GameScene extends Phaser.Scene {
     // Sector wave progress bar with moving ship chevron & boss finish marker
     this.waveTrackWidth = width - 116;
     this.add
-      .rectangle(34 + this.waveTrackWidth / 2, 122, this.waveTrackWidth, 12, 0x1e293b)
-      .setStrokeStyle(1.5, 0x334155)
+      .rectangle(34 + this.waveTrackWidth / 2, 122, this.waveTrackWidth, 12, 0x171717)
+      .setStrokeStyle(1.5, 0x3f3f46)
       .setDepth(21);
     this.waveBarFill = this.add
-      .rectangle(34, 122, 0, 12, 0x38bdf8)
+      .rectangle(34, 122, 0, 12, 0xffffff)
       .setOrigin(0, 0.5)
       .setDepth(22);
     this.waveChevron = this.add
@@ -365,8 +365,8 @@ export class GameScene extends Phaser.Scene {
       .setDepth(22)
       .setVisible(false);
     this.bossBarBg = this.add
-      .rectangle(width / 2, 188, 520, 16, 0x1e293b)
-      .setStrokeStyle(2, 0xef4444, 0.5)
+      .rectangle(width / 2, 188, 520, 16, 0x171717)
+      .setStrokeStyle(2, 0xef4444, 0.65)
       .setDepth(21)
       .setVisible(false);
     this.bossBarFill = this.add
@@ -379,8 +379,8 @@ export class GameScene extends Phaser.Scene {
   private refreshShieldPips(): void {
     this.shieldPips.forEach((pip, idx) => {
       const active = idx < this.hp;
-      pip.setFillStyle(active ? 0x38bdf8 : 0x1e293b, active ? 1 : 0.7);
-      pip.setStrokeStyle(2, active ? 0x7dd3fc : 0x334155);
+      pip.setFillStyle(active ? 0xffffff : 0x171717, active ? 1 : 0.8);
+      pip.setStrokeStyle(2, active ? 0xe5e5e5 : 0x404040);
     });
   }
 
@@ -414,22 +414,22 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
 
     const container = this.add.container(0, 0).setDepth(50);
-    const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x040712, 0.82);
-    const panel = createPanel(this, width / 2, height / 2, 640, 740, 0x38bdf8, 0x111a33, 0.96, 40);
+    const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x000000, 0.85);
+    const panel = createPanel(this, width / 2, height / 2, 640, 740, 0x525252, 0x050505, 0.98, 40);
     const badge = createPillBadge(
       this,
       width / 2,
       height / 2 - 282,
       `SECTOR ${this.sector}`,
-      0x0f172a,
-      0x38bdf8,
-      '#7dd3fc',
+      0x000000,
+      0x525252,
+      '#d4d4d8',
       '18px'
     );
     const title = createText(this, width / 2, height / 2 - 210, 'GAME PAUSED', {
       fontSize: '50px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setOrigin(0.5);
 
     const resumeBtn = createNeonButton(
@@ -439,7 +439,7 @@ export class GameScene extends Phaser.Scene {
       480,
       102,
       'RESUME',
-      { fill: 0x0ea5e9, fillBottom: 0x0369a1, stroke: 0x7dd3fc, fontSize: '34px', icon: 'icon-play' },
+      { fill: 0x171717, fillBottom: 0x000000, stroke: 0xffffff, fontSize: '34px', icon: 'icon-play' },
       () => this.toggleUserPause()
     );
 
@@ -450,7 +450,7 @@ export class GameScene extends Phaser.Scene {
       480,
       94,
       'RESTART SECTOR',
-      { fill: 0x1e293b, fillBottom: 0x0f172a, stroke: 0xa855f7, fontSize: '30px', icon: 'icon-restart' },
+      { fill: 0x0d0d0d, fillBottom: 0x000000, stroke: 0x737373, fontSize: '30px', icon: 'icon-restart' },
       () => {
         this.hidePauseOverlay();
         this.scene.restart({
@@ -463,8 +463,8 @@ export class GameScene extends Phaser.Scene {
 
     const getSoundStyle = (muted: boolean) =>
       muted
-        ? { fill: 0x3f1d2b, fillBottom: 0x1f121d, stroke: 0xf43f5e }
-        : { fill: 0x065f46, fillBottom: 0x064e3b, stroke: 0x34d399 };
+        ? { fill: 0x260c14, fillBottom: 0x0d0407, stroke: 0xf43f5e }
+        : { fill: 0x064e3b, fillBottom: 0x022c22, stroke: 0x34d399 };
 
     const mutedNow = soundEngine.isMuted();
     const initialSoundStyle = getSoundStyle(mutedNow);
@@ -506,7 +506,7 @@ export class GameScene extends Phaser.Scene {
       480,
       88,
       'EXIT TO MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px' },
+      { fill: 0x0a0a0a, fillBottom: 0x000000, stroke: 0x404040, fontSize: '28px' },
       () => {
         this.scene.start('MenuScene');
       }

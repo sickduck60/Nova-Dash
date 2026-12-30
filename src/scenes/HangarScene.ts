@@ -42,7 +42,7 @@ export class HangarScene extends Phaser.Scene {
       color: '#f8fafc',
     }).setOrigin(0.5);
 
-    createPanel(this, width - 150, 86, 224, 68, 0xfacc15, 0x111a33, 0.94, 34);
+    createPanel(this, width - 150, 86, 224, 68, 0xfacc15, 0x050505, 0.95, 34);
     this.add.image(width - 216, 86, 'coin').setScale(0.85);
     this.coinsText = createText(this, width - 122, 86, `${save.coins}`, {
       fontSize: '30px',
@@ -115,8 +115,8 @@ export class HangarScene extends Phaser.Scene {
 
   private createTopBackButton(x: number, y: number): void {
     const bg = this.add
-      .circle(x, y, 38, 0x111a33, 0.94)
-      .setStrokeStyle(2.5, 0x38bdf8, 0.65);
+      .circle(x, y, 38, 0x000000, 0.95)
+      .setStrokeStyle(2.5, 0x525252, 0.85);
     const icon = this.add.image(x, y, 'icon-back').setScale(0.75);
     const zone = this.add.zone(x, y, 96, 96).setInteractive({ useHandCursor: true });
 
@@ -152,11 +152,11 @@ export class HangarScene extends Phaser.Scene {
     const canAfford = !isMax && save.coins >= cost;
     const deficit = Math.max(0, cost - save.coins);
 
-    createPanel(this, width / 2, y, 784, 188, spec.accent, 0x111a33, 0.94, 30);
+    createPanel(this, width / 2, y, 784, 188, spec.accent, 0x050505, 0.95, 30);
 
     // Icon badge
     const iconBg = this.add.graphics();
-    iconBg.fillStyle(spec.accent, 0.16);
+    iconBg.fillStyle(spec.accent, 0.14);
     iconBg.fillRoundedRect(88, y - 48, 96, 96, 24);
     iconBg.lineStyle(2, spec.accent, 0.55);
     iconBg.strokeRoundedRect(88, y - 48, 96, 96, 24);
@@ -165,20 +165,20 @@ export class HangarScene extends Phaser.Scene {
     createText(this, 212, y - 48, spec.title, {
       fontSize: '32px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setOrigin(0, 0.5);
 
     createText(this, 212, y - 4, spec.desc, {
       fontSize: '22px',
-      color: '#cbd5e1',
+      color: '#a3a3a3',
     }).setOrigin(0, 0.5);
 
     // High-contrast segmented level progress bar
     for (let i = 0; i < spec.maxLevel; i++) {
       const filled = i < level;
       this.add
-        .rectangle(232 + i * 44, y + 46, 36, 14, filled ? spec.accent : 0x334155)
-        .setStrokeStyle(2, filled ? 0xe0f2fe : 0x64748b);
+        .rectangle(232 + i * 44, y + 46, 36, 14, filled ? spec.accent : 0x1f1f1f)
+        .setStrokeStyle(2, filled ? 0xffffff : 0x525252);
     }
 
     // Affordability hint for locked purchases
@@ -199,9 +199,9 @@ export class HangarScene extends Phaser.Scene {
       94,
       isMax ? 'MAXED' : `${cost}`,
       {
-        fill: isMax ? 0x1e293b : canAfford ? 0x0ea5e9 : 0x1e293b,
-        fillBottom: isMax ? 0x0f172a : canAfford ? 0x0369a1 : 0x0f172a,
-        stroke: isMax ? 0x475569 : canAfford ? 0x7dd3fc : 0x475569,
+        fill: isMax ? 0x141414 : canAfford ? 0x1c1c1c : 0x0a0a0a,
+        fillBottom: isMax ? 0x050505 : canAfford ? 0x000000 : 0x000000,
+        stroke: isMax ? 0x404040 : canAfford ? 0xffffff : 0x404040,
         fontSize: '30px',
         radius: 24,
         icon: isMax ? undefined : 'coin',

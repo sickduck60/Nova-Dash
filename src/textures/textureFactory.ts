@@ -151,7 +151,7 @@ export function generateGameTextures(scene: Phaser.Scene): void {
 
   // Shield icon
   const shieldIcon = scene.make.graphics({ x: 0, y: 0 });
-  shieldIcon.fillStyle(0x38bdf8, 1);
+  shieldIcon.fillStyle(0xf8fafc, 1);
   shieldIcon.fillPoints(
     [
       new Phaser.Geom.Point(24, 6),
@@ -163,7 +163,7 @@ export function generateGameTextures(scene: Phaser.Scene): void {
     ],
     true
   );
-  shieldIcon.fillStyle(0xe0f2fe, 0.45);
+  shieldIcon.fillStyle(0xa3a3a3, 0.45);
   shieldIcon.fillTriangle(24, 10, 35, 16, 24, 37);
   shieldIcon.generateTexture('icon-shield', 48, 48);
   shieldIcon.destroy();
@@ -182,7 +182,7 @@ export function generateGameTextures(scene: Phaser.Scene): void {
 
   // Bolt / Fire rate icon
   const boltIcon = scene.make.graphics({ x: 0, y: 0 });
-  boltIcon.fillStyle(0x38bdf8, 1);
+  boltIcon.fillStyle(0xf8fafc, 1);
   boltIcon.fillPoints(
     [
       new Phaser.Geom.Point(27, 6),
@@ -227,11 +227,11 @@ export function generateGameTextures(scene: Phaser.Scene): void {
 
   // Speaker On icon
   const soundOn = scene.make.graphics({ x: 0, y: 0 });
-  soundOn.fillStyle(0xe2e8f0, 1);
+  soundOn.fillStyle(0xf8fafc, 1);
   soundOn.fillRect(9, 18, 8, 12);
   soundOn.fillTriangle(15, 18, 27, 10, 27, 38);
   soundOn.fillTriangle(15, 30, 15, 18, 27, 38);
-  soundOn.lineStyle(3.5, 0x38bdf8, 1);
+  soundOn.lineStyle(3.5, 0x34d399, 1);
   soundOn.beginPath();
   soundOn.arc(27, 24, 7, -0.75, 0.75, false);
   soundOn.strokePath();
@@ -296,9 +296,9 @@ export function generateGameTextures(scene: Phaser.Scene): void {
 
   // Mini ship chevron icon for progress bar
   const chevronIcon = scene.make.graphics({ x: 0, y: 0 });
-  chevronIcon.fillStyle(0x38bdf8, 1);
+  chevronIcon.fillStyle(0xffffff, 1);
   chevronIcon.fillTriangle(38, 24, 12, 11, 18, 24);
-  chevronIcon.fillStyle(0xbae6fd, 1);
+  chevronIcon.fillStyle(0xd4d4d8, 1);
   chevronIcon.fillTriangle(38, 24, 18, 24, 12, 37);
   chevronIcon.generateTexture('icon-chevron', 48, 48);
   chevronIcon.destroy();

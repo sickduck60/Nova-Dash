@@ -46,31 +46,31 @@ export class LevelCompleteScene extends Phaser.Scene {
     createSpaceBackdrop(this);
     this.stars = createStarfield(this, 50);
 
-    createPanel(this, width / 2, height / 2, 760, 1020, 0x22c55e, 0x111a33, 0.94, 40);
+    createPanel(this, width / 2, height / 2, 760, 1020, 0x22c55e, 0x050505, 0.96, 40);
 
-    createPillBadge(this, width / 2, 360, 'MISSION COMPLETE', 0x14532d, 0x4ade80, '#86efac', '20px');
+    createPillBadge(this, width / 2, 360, 'MISSION COMPLETE', 0x052e16, 0x4ade80, '#86efac', '20px');
 
     createText(this, width / 2, 438, `SECTOR ${this.sector} CLEARED`, {
       fontSize: '52px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setOrigin(0.5);
 
     // 2-Column Stat Cards
-    createPanel(this, width / 2 - 165, 575, 300, 150, 0x38bdf8, 0x0f172a, 0.95, 26);
+    createPanel(this, width / 2 - 165, 575, 300, 150, 0x525252, 0x000000, 0.96, 26);
     createText(this, width / 2 - 165, 540, 'SCORE', {
       fontSize: '20px',
       fontStyle: 'bold',
-      color: '#94a3b8',
+      color: '#a3a3a3',
       letterSpacing: 2,
     }).setOrigin(0.5);
     createText(this, width / 2 - 165, 594, `${this.score}`, {
       fontSize: '42px',
       fontStyle: 'bold',
-      color: '#f8fafc',
+      color: '#ffffff',
     }).setOrigin(0.5);
 
-    createPanel(this, width / 2 + 165, 575, 300, 150, 0xfacc15, 0x0f172a, 0.95, 26);
+    createPanel(this, width / 2 + 165, 575, 300, 150, 0xfacc15, 0x000000, 0.96, 26);
     createText(this, width / 2 + 165, 540, 'COINS', {
       fontSize: '20px',
       fontStyle: 'bold',
@@ -154,9 +154,9 @@ export class LevelCompleteScene extends Phaser.Scene {
       118,
       `NEXT SECTOR (${this.sector + 1})`,
       {
-        fill: 0x0ea5e9,
-        fillBottom: 0x0369a1,
-        stroke: 0x7dd3fc,
+        fill: 0x171717,
+        fillBottom: 0x000000,
+        stroke: 0xffffff,
         fontSize: '34px',
         radius: 30,
         icon: 'icon-play',
@@ -184,7 +184,7 @@ export class LevelCompleteScene extends Phaser.Scene {
       305,
       92,
       'HANGAR',
-      { fill: 0x1e293b, stroke: 0xa855f7, fontSize: '28px', radius: 26 },
+      { fill: 0x0d0d0d, fillBottom: 0x000000, stroke: 0x737373, fontSize: '28px', radius: 26 },
       () => {
         if (this.busy) return;
         this.scene.start('HangarScene');
@@ -198,7 +198,7 @@ export class LevelCompleteScene extends Phaser.Scene {
       305,
       92,
       'MAIN MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px', radius: 26 },
+      { fill: 0x0a0a0a, fillBottom: 0x000000, stroke: 0x404040, fontSize: '28px', radius: 26 },
       () => {
         if (this.busy) return;
         this.scene.start('MenuScene');
