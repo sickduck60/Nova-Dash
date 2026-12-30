@@ -45,3 +45,9 @@ npm run package  # Build and create nova-dash-playable.zip for YouTube Playables
 ```
 
 Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages via [.github/workflows/deploy.yml](.github/workflows/deploy.yml).
+
+---
+
+## License
+
+Copyright (c) 2026 sickduck60 — **All Rights Reserved**. See [LICENSE](LICENSE) for details. Third-party runtime library Phaser 3 is used under the MIT License.

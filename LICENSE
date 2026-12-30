@@ -1,0 +1,9 @@
+Copyright (c) 2026 sickduck60. All Rights Reserved.
+
+No permission is granted to copy, modify, redistribute, repackage, or submit
+this game or its source code, in whole or in part, to any platform or third
+party without prior written permission from the copyright holder.
+
+Third-Party Notices:
+- Phaser 3 (https://phaser.io/) is bundled at build time under the MIT License
+  (Copyright (c) 2018-present Richard Davey, Photon Storm Ltd.).

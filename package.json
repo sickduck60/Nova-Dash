@@ -2,6 +2,7 @@
   "name": "nova-dash-playable",
   "version": "1.0.0",
   "private": true,
+  "license": "UNLICENSED",
   "description": "2D arcade game for YouTube Playables with Pre-roll, Interstitial, and Rewarded Ads integration",
   "type": "module",
   "scripts": {
