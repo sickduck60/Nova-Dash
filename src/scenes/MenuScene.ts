@@ -6,6 +6,7 @@ import {
   createNeonButton,
   createPanel,
   createStarfield,
+  createText,
   updateStarfield,
 } from '../ui/uiHelpers';
 
@@ -23,10 +24,10 @@ export class MenuScene extends Phaser.Scene {
     this.stars = createStarfield(this, 60);
 
     // Floating preview ship
-    const ship = this.add.image(width / 2, 235, 'player-ship').setScale(1.6);
+    const ship = this.add.image(width / 2, 470, 'player-ship').setScale(1.6);
     this.tweens.add({
       targets: ship,
-      y: 222,
+      y: 444,
       duration: 1400,
       yoyo: true,
       repeat: -1,
@@ -34,84 +35,66 @@ export class MenuScene extends Phaser.Scene {
     });
 
     // Title
-    this.add
-      .text(width / 2, 108, 'NOVA DASH', {
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        fontSize: '44px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-        stroke: '#0ea5e9',
-        strokeThickness: 4,
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 216, 'NOVA DASH', {
+      fontSize: '88px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+      stroke: '#0ea5e9',
+      strokeThickness: 8,
+    }).setOrigin(0.5);
 
-    this.add
-      .text(width / 2, 148, 'ARCADE SECTOR RUNNER', {
-        fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#7dd3fc',
-        letterSpacing: 3,
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 296, 'ARCADE SECTOR RUNNER', {
+      fontSize: '26px',
+      fontStyle: 'bold',
+      color: '#7dd3fc',
+      letterSpacing: 6,
+    }).setOrigin(0.5);
 
     // Stats card
-    createPanel(this, width / 2, 345, 360, 100, 0x38bdf8, 0x0f172a, 0.88);
+    createPanel(this, width / 2, 690, 720, 200, 0x38bdf8, 0x0f172a, 0.88);
 
-    this.add
-      .text(width / 2 - 115, 326, 'BEST SCORE', {
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#94a3b8',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(width / 2 - 115, 354, `${save.highScore}`, {
-        fontSize: '22px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2 - 230, 652, 'BEST SCORE', {
+      fontSize: '22px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+    }).setOrigin(0.5);
+    createText(this, width / 2 - 230, 708, `${save.highScore}`, {
+      fontSize: '44px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0.5);
 
-    this.add
-      .text(width / 2, 326, 'SECTOR', {
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#94a3b8',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(width / 2, 354, `${save.highestSector}`, {
-        fontSize: '22px',
-        fontStyle: 'bold',
-        color: '#38bdf8',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 652, 'SECTOR', {
+      fontSize: '22px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+    }).setOrigin(0.5);
+    createText(this, width / 2, 708, `${save.highestSector}`, {
+      fontSize: '44px',
+      fontStyle: 'bold',
+      color: '#38bdf8',
+    }).setOrigin(0.5);
 
-    this.add
-      .text(width / 2 + 115, 326, 'STAR COINS', {
-        fontSize: '11px',
-        fontStyle: 'bold',
-        color: '#94a3b8',
-      })
-      .setOrigin(0.5);
-    this.add
-      .text(width / 2 + 115, 354, `${save.coins}`, {
-        fontSize: '22px',
-        fontStyle: 'bold',
-        color: '#facc15',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2 + 230, 652, 'STAR COINS', {
+      fontSize: '22px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+    }).setOrigin(0.5);
+    createText(this, width / 2 + 230, 708, `${save.coins}`, {
+      fontSize: '44px',
+      fontStyle: 'bold',
+      color: '#facc15',
+    }).setOrigin(0.5);
 
     // Primary Launch Button
     createNeonButton(
       this,
       width / 2,
-      455,
-      300,
-      58,
+      910,
+      600,
+      116,
       `LAUNCH SECTOR ${save.highestSector}`,
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '20px' },
+      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '40px' },
       () => {
         this.scene.start('GameScene', {
           sector: save.highestSector,
@@ -125,11 +108,11 @@ export class MenuScene extends Phaser.Scene {
     createNeonButton(
       this,
       width / 2,
-      528,
-      300,
-      50,
+      1056,
+      600,
+      100,
       'SHIP HANGAR & PERKS',
-      { fill: 0x1e293b, stroke: 0xa855f7, fontSize: '16px' },
+      { fill: 0x1e293b, stroke: 0xa855f7, fontSize: '32px' },
       () => {
         this.scene.start('HangarScene');
       }
@@ -139,11 +122,11 @@ export class MenuScene extends Phaser.Scene {
     const muteBtn = createNeonButton(
       this,
       width / 2,
-      596,
-      200,
-      42,
+      1192,
+      400,
+      84,
       save.mutedByUser ? 'SOUND: OFF' : 'SOUND: ON',
-      { fill: 0x0f172a, stroke: 0x475569, fontSize: '14px' },
+      { fill: 0x0f172a, stroke: 0x475569, fontSize: '28px' },
       () => {
         const nextMuted = !saveManager.get().mutedByUser;
         saveManager.get().mutedByUser = nextMuted;
@@ -154,26 +137,28 @@ export class MenuScene extends Phaser.Scene {
     );
 
     // Controls hint
-    this.add
-      .text(width / 2, 668, 'Drag / Mouse or WASD / Arrows to steer • Auto-fire enabled', {
-        fontSize: '12px',
+    createText(
+      this,
+      width / 2,
+      1336,
+      'Drag / Mouse or WASD / Arrows to steer • Auto-fire enabled',
+      {
+        fontSize: '24px',
         color: '#94a3b8',
         align: 'center',
-      })
-      .setOrigin(0.5);
+      }
+    ).setOrigin(0.5);
 
     // Playables SDK Status footer
     const envLabel = ytPlayables.isInPlayablesEnv()
       ? 'YouTube Playables SDK Active (Pre-roll • Interstitial • Rewarded)'
       : 'Local Test Mode (Simulated Interstitial & Rewarded Ads)';
 
-    this.add
-      .text(width / 2, height - 28, envLabel, {
-        fontSize: '11px',
-        color: '#64748b',
-        align: 'center',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, height - 56, envLabel, {
+      fontSize: '22px',
+      color: '#64748b',
+      align: 'center',
+    }).setOrigin(0.5);
 
     // Signal gameReady ONLY once interactive menu is rendered
     ytPlayables.signalGameReady();

@@ -1,6 +1,24 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/soundEngine';
 
+const UI_FONT_FAMILY =
+  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+const TEXT_RESOLUTION = 2;
+
+export function createText(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  style: Phaser.Types.GameObjects.Text.TextStyle = {}
+): Phaser.GameObjects.Text {
+  return scene.add.text(x, y, text, {
+    fontFamily: UI_FONT_FAMILY,
+    resolution: TEXT_RESOLUTION,
+    ...style,
+  });
+}
+
 export interface ButtonStyle {
   fill: number;
   stroke: number;
@@ -26,28 +44,21 @@ export function createNeonButton(
   style: ButtonStyle,
   onClick: () => void
 ): NeonButtonHandle {
-  const radius = style.radius ?? 14;
+  const radius = style.radius ?? 28;
   const container = scene.add.container(x, y);
 
   const bg = scene.add.graphics();
-  const drawBg = (alpha: number, strokeColor: number) => {
-    bg.clear();
-    bg.fillStyle(style.fill, alpha);
-    bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
-    bg.lineStyle(2, strokeColor, 1);
-    bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
-  };
-  drawBg(0.95, style.stroke);
+  bg.fillStyle(style.fill, 0.95);
+  bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
+  bg.lineStyle(4, style.stroke, 1);
+  bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
 
-  const label = scene.add
-    .text(0, 0, text, {
-      fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-      fontSize: style.fontSize ?? '18px',
-      fontStyle: 'bold',
-      color: style.textColor ?? '#ffffff',
-      align: 'center',
-    })
-    .setOrigin(0.5);
+  const label = createText(scene, 0, 0, text, {
+    fontSize: style.fontSize ?? '34px',
+    fontStyle: 'bold',
+    color: style.textColor ?? '#ffffff',
+    align: 'center',
+  }).setOrigin(0.5);
 
   const hitZone = scene.add
     .zone(0, 0, width, height)
@@ -119,9 +130,9 @@ export function createPanel(
 ): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
   g.fillStyle(fillColor, fillAlpha);
-  g.fillRoundedRect(x - width / 2, y - height / 2, width, height, 18);
-  g.lineStyle(2, strokeColor, 0.75);
-  g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 18);
+  g.fillRoundedRect(x - width / 2, y - height / 2, width, height, 36);
+  g.lineStyle(4, strokeColor, 0.75);
+  g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 36);
   return g;
 }
 
@@ -137,7 +148,7 @@ export function createStarfield(scene: Phaser.Scene, count = 55): Phaser.GameObj
     const scale = Phaser.Math.FloatBetween(0.35, 1.15);
     star.setScale(scale);
     star.setAlpha(Phaser.Math.FloatBetween(0.2, 0.85));
-    star.setData('speed', Phaser.Math.FloatBetween(18, 70) * scale);
+    star.setData('speed', Phaser.Math.FloatBetween(36, 140) * scale);
     stars.push(star);
   }
   return stars;
@@ -153,8 +164,8 @@ export function updateStarfield(
   for (const star of stars) {
     const spd = (star.getData('speed') as number) * speedMultiplier;
     star.y += spd * dtSeconds;
-    if (star.y > height + 6) {
-      star.y = -6;
+    if (star.y > height + 12) {
+      star.y = -12;
       star.x = Phaser.Math.Between(0, width);
     }
   }

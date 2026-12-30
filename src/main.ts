@@ -9,9 +9,15 @@ import { GameOverScene } from './scenes/GameOverScene';
 const config: Phaser.Types.Core.GameConfig = {
   type: Phaser.AUTO,
   parent: 'game-container',
-  width: 450,
-  height: 800,
+  width: 900,
+  height: 1600,
   backgroundColor: '#070b1a',
+  render: {
+    antialias: true,
+    pixelArt: false,
+    roundPixels: false,
+    powerPreference: 'high-performance',
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

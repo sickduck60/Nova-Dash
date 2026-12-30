@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
-import { createNeonButton, createPanel } from '../ui/uiHelpers';
+import { createNeonButton, createPanel, createText } from '../ui/uiHelpers';
 
 export interface GameOverData {
   sector: number;
@@ -35,41 +35,39 @@ export class GameOverScene extends Phaser.Scene {
     const { width, height } = this.scale;
 
     this.add.rectangle(width / 2, height / 2, width, height, 0x050814, 0.78);
-    createPanel(this, width / 2, height / 2, 366, 470, 0xf43f5e, 0x0f172a, 0.96);
+    createPanel(this, width / 2, height / 2, 732, 940, 0xf43f5e, 0x0f172a, 0.96);
 
-    this.add
-      .text(width / 2, 205, 'SHIELD DEPLETED', {
-        fontSize: '28px',
-        fontStyle: 'bold',
-        color: '#fb7185',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 410, 'SHIELD DEPLETED', {
+      fontSize: '56px',
+      fontStyle: 'bold',
+      color: '#fb7185',
+    }).setOrigin(0.5);
 
-    this.add
-      .text(width / 2, 248, `SECTOR ${this.sector}  •  SCORE ${this.score}`, {
-        fontSize: '17px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 496, `SECTOR ${this.sector}  •  SCORE ${this.score}`, {
+      fontSize: '34px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0.5);
 
-    this.add
-      .text(width / 2, 278, `COINS THIS RUN: +${this.coinsEarned}`, {
-        fontSize: '15px',
-        fontStyle: 'bold',
-        color: '#facc15',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 556, `COINS THIS RUN: +${this.coinsEarned}`, {
+      fontSize: '30px',
+      fontStyle: 'bold',
+      color: '#facc15',
+    }).setOrigin(0.5);
 
-    const statusText = this.add
-      .text(width / 2, 316, 'Choose to revive or continue without ads', {
-        fontSize: '12px',
+    const statusText = createText(
+      this,
+      width / 2,
+      632,
+      'Choose to revive or continue without ads',
+      {
+        fontSize: '24px',
         color: '#94a3b8',
         align: 'center',
-      })
-      .setOrigin(0.5);
+      }
+    ).setOrigin(0.5);
 
-    let nextY = 376;
+    let nextY = 752;
 
     // Strictly Opt-In Rewarded Ad: Second Chance Revive (1 per run)
     if (this.canRevive) {
@@ -77,10 +75,10 @@ export class GameOverScene extends Phaser.Scene {
         this,
         width / 2,
         nextY,
-        308,
-        54,
+        616,
+        108,
         'WATCH AD: REVIVE + FULL SHIELD',
-        { fill: 0x16a34a, stroke: 0x86efac, fontSize: '15px' },
+        { fill: 0x16a34a, stroke: 0x86efac, fontSize: '30px' },
         async () => {
           if (this.busy) return;
           this.busy = true;
@@ -104,7 +102,7 @@ export class GameOverScene extends Phaser.Scene {
           }
         }
       );
-      nextY += 70;
+      nextY += 140;
     }
 
     // Always provide a clear way to keep playing without watching a rewarded ad
@@ -112,10 +110,10 @@ export class GameOverScene extends Phaser.Scene {
       this,
       width / 2,
       nextY,
-      308,
-      54,
+      616,
+      108,
       'PLAY AGAIN',
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '18px' },
+      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '36px' },
       async () => {
         if (this.busy) return;
         this.busy = true;
@@ -137,11 +135,11 @@ export class GameOverScene extends Phaser.Scene {
     createNeonButton(
       this,
       width / 2,
-      nextY + 66,
-      240,
-      44,
+      nextY + 132,
+      480,
+      88,
       'MAIN MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '15px' },
+      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '30px' },
       async () => {
         if (this.busy) return;
         this.busy = true;

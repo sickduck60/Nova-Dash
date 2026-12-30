@@ -6,6 +6,7 @@ import {
   createNeonButton,
   createPanel,
   createStarfield,
+  createText,
   updateStarfield,
 } from '../ui/uiHelpers';
 
@@ -69,31 +70,31 @@ export class HangarScene extends Phaser.Scene {
 
     this.stars = createStarfield(this, 45);
 
-    this.add
-      .text(width / 2, 48, 'SHIP HANGAR', {
-        fontSize: '30px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-      })
-      .setOrigin(0.5);
+    createText(this, width / 2, 96, 'SHIP HANGAR', {
+      fontSize: '60px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0.5);
 
-    this.coinsText = this.add
-      .text(width / 2, 86, `STAR COINS: ${save.coins}`, {
-        fontSize: '18px',
-        fontStyle: 'bold',
-        color: '#facc15',
-      })
-      .setOrigin(0.5);
+    this.coinsText = createText(this, width / 2, 172, `STAR COINS: ${save.coins}`, {
+      fontSize: '36px',
+      fontStyle: 'bold',
+      color: '#facc15',
+    }).setOrigin(0.5);
 
-    this.statusText = this.add
-      .text(width / 2, 114, 'Upgrade with coins earned in battle', {
-        fontSize: '12px',
+    this.statusText = createText(
+      this,
+      width / 2,
+      228,
+      'Upgrade with coins earned in battle',
+      {
+        fontSize: '24px',
         color: '#94a3b8',
-      })
-      .setOrigin(0.5);
+      }
+    ).setOrigin(0.5);
 
     UPGRADE_SPECS.forEach((spec, idx) => {
-      const cardY = 195 + idx * 104;
+      const cardY = 390 + idx * 208;
       this.renderUpgradeRow(spec, cardY);
     });
 
@@ -101,11 +102,11 @@ export class HangarScene extends Phaser.Scene {
     const adBtn = createNeonButton(
       this,
       width / 2,
-      628,
-      360,
-      52,
+      1256,
+      720,
+      104,
       'WATCH AD: +100 STAR COINS',
-      { fill: 0x7c3aed, stroke: 0xd8b4fe, fontSize: '16px' },
+      { fill: 0x7c3aed, stroke: 0xd8b4fe, fontSize: '32px' },
       async () => {
         if (this.adBusy) return;
         this.adBusy = true;
@@ -139,11 +140,11 @@ export class HangarScene extends Phaser.Scene {
     createNeonButton(
       this,
       width / 2,
-      height - 62,
-      260,
-      48,
+      height - 124,
+      520,
+      96,
       'BACK TO MENU',
-      { fill: 0x0f172a, stroke: 0x38bdf8, fontSize: '16px' },
+      { fill: 0x0f172a, stroke: 0x38bdf8, fontSize: '32px' },
       () => {
         this.scene.start('MenuScene');
       }
@@ -157,41 +158,37 @@ export class HangarScene extends Phaser.Scene {
     const isMax = level >= spec.maxLevel;
     const cost = spec.baseCost + level * spec.costStep;
 
-    createPanel(this, width / 2, y, 390, 88, 0x334155, 0x0f172a, 0.9);
+    createPanel(this, width / 2, y, 780, 176, 0x334155, 0x0f172a, 0.9);
 
-    this.add
-      .text(52, y - 22, `${spec.title} (Lv ${level}/${spec.maxLevel})`, {
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-      })
-      .setOrigin(0, 0.5);
+    createText(this, 104, y - 44, `${spec.title} (Lv ${level}/${spec.maxLevel})`, {
+      fontSize: '32px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0, 0.5);
 
-    this.add
-      .text(52, y + 6, spec.desc, {
-        fontSize: '12px',
-        color: '#94a3b8',
-      })
-      .setOrigin(0, 0.5);
+    createText(this, 104, y + 12, spec.desc, {
+      fontSize: '24px',
+      color: '#94a3b8',
+    }).setOrigin(0, 0.5);
 
     // Level pips
     for (let i = 0; i < spec.maxLevel; i++) {
       const pipColor = i < level ? 0x38bdf8 : 0x334155;
-      this.add.rectangle(58 + i * 16, y + 26, 12, 5, pipColor);
+      this.add.rectangle(116 + i * 32, y + 52, 24, 10, pipColor);
     }
 
     const canAfford = !isMax && save.coins >= cost;
     const btn = createNeonButton(
       this,
-      348,
+      696,
       y,
-      104,
-      44,
+      208,
+      88,
       isMax ? 'MAX' : `${cost} C`,
       {
         fill: isMax ? 0x1e293b : canAfford ? 0x0284c7 : 0x1e293b,
         stroke: isMax ? 0x475569 : canAfford ? 0x7dd3fc : 0x475569,
-        fontSize: '14px',
+        fontSize: '28px',
       },
       () => {
         const current = saveManager.get();

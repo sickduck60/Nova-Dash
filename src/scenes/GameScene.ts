@@ -2,7 +2,13 @@ import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
-import { createNeonButton, createPanel, createStarfield, updateStarfield } from '../ui/uiHelpers';
+import {
+  createNeonButton,
+  createPanel,
+  createStarfield,
+  createText,
+  updateStarfield,
+} from '../ui/uiHelpers';
 
 export interface GameSceneData {
   sector: number;
@@ -106,9 +112,9 @@ export class GameScene extends Phaser.Scene {
     this.coins = this.physics.add.group();
 
     // Player
-    this.player = this.physics.add.image(width / 2, height - 125, 'player-ship');
+    this.player = this.physics.add.image(width / 2, height - 250, 'player-ship');
     this.player.setCollideWorldBounds(true);
-    this.player.setCircle(14, 8, 10);
+    this.player.setCircle(28, 16, 20);
 
     this.shieldAura = this.add.image(this.player.x, this.player.y, 'player-shield').setAlpha(0.35);
 
@@ -127,15 +133,15 @@ export class GameScene extends Phaser.Scene {
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       soundEngine.unlock();
       if (this.isEffectivelyPaused()) return;
-      if (pointer.y > 75) {
-        this.pointerTarget = { x: pointer.x, y: Math.max(110, pointer.y - 45) };
+      if (pointer.y > 150) {
+        this.pointerTarget = { x: pointer.x, y: Math.max(220, pointer.y - 90) };
       }
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
       if (!pointer.isDown || this.isEffectivelyPaused()) return;
-      if (pointer.y > 75) {
-        this.pointerTarget = { x: pointer.x, y: Math.max(110, pointer.y - 45) };
+      if (pointer.y > 150) {
+        this.pointerTarget = { x: pointer.x, y: Math.max(220, pointer.y - 90) };
       }
     });
 
@@ -194,51 +200,44 @@ export class GameScene extends Phaser.Scene {
   private buildHud(): void {
     const { width } = this.scale;
 
-    this.add.rectangle(width / 2, 34, width, 68, 0x050814, 0.78).setDepth(20);
+    this.add.rectangle(width / 2, 68, width, 136, 0x050814, 0.78).setDepth(20);
 
-    this.add
-      .text(16, 14, `SECTOR ${this.sector}`, {
-        fontSize: '13px',
-        fontStyle: 'bold',
-        color: '#38bdf8',
-      })
-      .setDepth(21);
+    createText(this, 32, 28, `SECTOR ${this.sector}`, {
+      fontSize: '26px',
+      fontStyle: 'bold',
+      color: '#38bdf8',
+    }).setDepth(21);
 
-    this.hudScore = this.add
-      .text(16, 32, `${this.score}`, {
-        fontSize: '20px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-      })
-      .setDepth(21);
+    this.hudScore = createText(this, 32, 64, `${this.score}`, {
+      fontSize: '40px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setDepth(21);
 
-    this.hudCoins = this.add
-      .text(width / 2, 22, `+${this.runCoins} C`, {
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#facc15',
-      })
+    this.hudCoins = createText(this, width / 2, 44, `+${this.runCoins} C`, {
+      fontSize: '32px',
+      fontStyle: 'bold',
+      color: '#facc15',
+    })
       .setOrigin(0.5)
       .setDepth(21);
 
-    this.hudHp = this.add
-      .text(width - 66, 22, this.formatHearts(), {
-        fontSize: '15px',
-        fontStyle: 'bold',
-        color: '#38bdf8',
-      })
+    this.hudHp = createText(this, width - 132, 44, this.formatHearts(), {
+      fontSize: '30px',
+      fontStyle: 'bold',
+      color: '#38bdf8',
+    })
       .setOrigin(1, 0.5)
       .setDepth(21);
 
     // Pause button
-    const pauseBtn = this.add
-      .text(width - 28, 24, '||', {
-        fontSize: '16px',
-        fontStyle: 'bold',
-        color: '#e2e8f0',
-        backgroundColor: '#1e293b',
-        padding: { x: 8, y: 4 },
-      })
+    const pauseBtn = createText(this, width - 56, 48, '||', {
+      fontSize: '32px',
+      fontStyle: 'bold',
+      color: '#e2e8f0',
+      backgroundColor: '#1e293b',
+      padding: { x: 16, y: 8 },
+    })
       .setOrigin(0.5)
       .setDepth(22)
       .setInteractive({ useHandCursor: true });
@@ -250,19 +249,19 @@ export class GameScene extends Phaser.Scene {
     });
 
     // Sector wave progress bar
-    this.add.rectangle(width / 2, 62, width - 32, 5, 0x1e293b).setDepth(21);
+    this.add.rectangle(width / 2, 124, width - 64, 10, 0x1e293b).setDepth(21);
     this.waveBarFill = this.add
-      .rectangle(16, 62, 0, 5, 0x38bdf8)
+      .rectangle(32, 124, 0, 10, 0x38bdf8)
       .setOrigin(0, 0.5)
       .setDepth(22);
 
     // Boss HP bar (hidden until boss arrives)
     this.bossBarBg = this.add
-      .rectangle(width / 2, 82, 260, 10, 0x1e293b)
+      .rectangle(width / 2, 164, 520, 20, 0x1e293b)
       .setDepth(21)
       .setVisible(false);
     this.bossBarFill = this.add
-      .rectangle(width / 2 - 130, 82, 260, 10, 0xef4444)
+      .rectangle(width / 2 - 260, 164, 520, 20, 0xef4444)
       .setOrigin(0, 0.5)
       .setDepth(22)
       .setVisible(false);
@@ -300,34 +299,32 @@ export class GameScene extends Phaser.Scene {
 
     const container = this.add.container(0, 0).setDepth(50);
     const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x050814, 0.78);
-    const panel = createPanel(this, width / 2, height / 2, 300, 220, 0x38bdf8);
-    const title = this.add
-      .text(width / 2, height / 2 - 62, 'PAUSED', {
-        fontSize: '28px',
-        fontStyle: 'bold',
-        color: '#f8fafc',
-      })
-      .setOrigin(0.5);
+    const panel = createPanel(this, width / 2, height / 2, 600, 440, 0x38bdf8);
+    const title = createText(this, width / 2, height / 2 - 124, 'PAUSED', {
+      fontSize: '56px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0.5);
 
     const resumeBtn = createNeonButton(
       this,
       width / 2,
-      height / 2 + 4,
-      220,
-      48,
+      height / 2 + 8,
+      440,
+      96,
       'RESUME',
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '17px' },
+      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '34px' },
       () => this.toggleUserPause()
     );
 
     const quitBtn = createNeonButton(
       this,
       width / 2,
-      height / 2 + 64,
-      220,
-      42,
+      height / 2 + 128,
+      440,
+      84,
       'EXIT TO MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '14px' },
+      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px' },
       () => {
         this.scene.start('MenuScene');
       }
@@ -371,7 +368,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updatePlayerMovement(dt: number): void {
-    const speed = 340;
+    const speed = 680;
     let vx = 0;
     let vy = 0;
 
@@ -390,8 +387,8 @@ export class GameScene extends Phaser.Scene {
       const dx = this.pointerTarget.x - this.player.x;
       const dy = this.pointerTarget.y - this.player.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > 6) {
-        const followSpeed = Math.min(540, dist * 14);
+      if (dist > 12) {
+        const followSpeed = Math.min(1080, dist * 14);
         this.player.setVelocity((dx / dist) * followSpeed, (dy / dist) * followSpeed);
       } else {
         this.player.setVelocity(0, 0);
@@ -401,10 +398,10 @@ export class GameScene extends Phaser.Scene {
     }
 
     // Clamp top below HUD
-    if (this.player.y < 105) {
-      this.player.y = 105;
+    if (this.player.y < 210) {
+      this.player.y = 210;
     }
-    this.player.rotation = Phaser.Math.Clamp((this.player.body?.velocity.x ?? 0) * 0.0007, -0.22, 0.22);
+    this.player.rotation = Phaser.Math.Clamp((this.player.body?.velocity.x ?? 0) * 0.00035, -0.22, 0.22);
     void dt;
   }
 
@@ -417,14 +414,14 @@ export class GameScene extends Phaser.Scene {
 
     const spread = upgrades.spread;
     if (spread === 0) {
-      this.spawnBullet(this.player.x, this.player.y - 24, 0, -680);
+      this.spawnBullet(this.player.x, this.player.y - 48, 0, -1360);
     } else if (spread === 1) {
-      this.spawnBullet(this.player.x - 11, this.player.y - 20, -25, -680);
-      this.spawnBullet(this.player.x + 11, this.player.y - 20, 25, -680);
+      this.spawnBullet(this.player.x - 22, this.player.y - 40, -50, -1360);
+      this.spawnBullet(this.player.x + 22, this.player.y - 40, 50, -1360);
     } else {
-      this.spawnBullet(this.player.x, this.player.y - 24, 0, -700);
-      this.spawnBullet(this.player.x - 13, this.player.y - 18, -85, -670);
-      this.spawnBullet(this.player.x + 13, this.player.y - 18, 85, -670);
+      this.spawnBullet(this.player.x, this.player.y - 48, 0, -1400);
+      this.spawnBullet(this.player.x - 26, this.player.y - 36, -170, -1340);
+      this.spawnBullet(this.player.x + 26, this.player.y - 36, 170, -1340);
     }
 
     soundEngine.playShoot();
@@ -443,7 +440,7 @@ export class GameScene extends Phaser.Scene {
     if (!this.bossSpawned) {
       this.waveElapsed += dt;
       const pct = Phaser.Math.Clamp(this.waveElapsed / this.waveDuration, 0, 1);
-      this.waveBarFill.width = (width - 32) * pct;
+      this.waveBarFill.width = (width - 64) * pct;
 
       if (time >= this.nextSpawnAt) {
         this.spawnEnemyWave();
@@ -457,13 +454,13 @@ export class GameScene extends Phaser.Scene {
     } else if (this.activeBoss && this.activeBoss.active) {
       const hpVal = (this.activeBoss.getData('hp') as number) ?? 0;
       const pct = Phaser.Math.Clamp(hpVal / this.bossMaxHp, 0, 1);
-      this.bossBarFill.width = 260 * pct;
+      this.bossBarFill.width = 520 * pct;
     }
   }
 
   private spawnEnemyWave(): void {
     const { width } = this.scale;
-    const x = Phaser.Math.Between(36, width - 36);
+    const x = Phaser.Math.Between(72, width - 72);
     const roll = Math.random();
 
     let kind: EnemyKind = 'drone';
@@ -480,25 +477,25 @@ export class GameScene extends Phaser.Scene {
           ? 'enemy-charger'
           : 'enemy-drone';
 
-    const enemy = this.enemies.create(x, -26, texture) as Phaser.Physics.Arcade.Image;
+    const enemy = this.enemies.create(x, -52, texture) as Phaser.Physics.Arcade.Image;
     enemy.setData('kind', kind);
 
     if (kind === 'drone') {
       enemy.setData('hp', 1 + Math.floor(this.sector / 3));
       enemy.setData('coins', 1);
       enemy.setData('points', 25);
-      enemy.setVelocity(Phaser.Math.Between(-35, 35), 145 + this.sector * 14);
+      enemy.setVelocity(Phaser.Math.Between(-70, 70), 290 + this.sector * 28);
     } else if (kind === 'charger') {
       enemy.setData('hp', 2 + Math.floor(this.sector / 3));
       enemy.setData('coins', 2);
       enemy.setData('points', 45);
       const dx = this.player.x - x;
-      enemy.setVelocity(Phaser.Math.Clamp(dx * 0.45, -130, 130), 210 + this.sector * 16);
+      enemy.setVelocity(Phaser.Math.Clamp(dx * 0.45, -260, 260), 420 + this.sector * 32);
     } else {
       enemy.setData('hp', 5 + this.sector * 2);
       enemy.setData('coins', 4);
       enemy.setData('points', 110);
-      enemy.setVelocity(Phaser.Math.Between(-45, 45), 95 + this.sector * 8);
+      enemy.setVelocity(Phaser.Math.Between(-90, 90), 190 + this.sector * 16);
     }
   }
 
@@ -506,30 +503,29 @@ export class GameScene extends Phaser.Scene {
     this.bossSpawned = true;
     const { width } = this.scale;
 
-    const boss = this.enemies.create(width / 2, -55, 'enemy-boss') as Phaser.Physics.Arcade.Image;
+    const boss = this.enemies.create(width / 2, -110, 'enemy-boss') as Phaser.Physics.Arcade.Image;
     this.bossMaxHp = 28 + this.sector * 14;
     boss.setData('kind', 'boss' as EnemyKind);
     boss.setData('hp', this.bossMaxHp);
     boss.setData('coins', 15 + this.sector * 5);
     boss.setData('points', 500 + this.sector * 150);
     boss.setData('dir', 1);
-    boss.setCircle(32, 10, 10);
+    boss.setCircle(64, 20, 20);
 
     this.activeBoss = boss;
     this.bossNextShotAt = time + 1200;
     this.bossBarBg.setVisible(true);
     this.bossBarFill.setVisible(true);
-    this.bossBarFill.width = 260;
+    this.bossBarFill.width = 520;
 
     // Warning banner
-    const warn = this.add
-      .text(width / 2, 220, `SECTOR ${this.sector} BOSS INCOMING`, {
-        fontSize: '20px',
-        fontStyle: 'bold',
-        color: '#f87171',
-        stroke: '#050814',
-        strokeThickness: 4,
-      })
+    const warn = createText(this, width / 2, 440, `SECTOR ${this.sector} BOSS INCOMING`, {
+      fontSize: '40px',
+      fontStyle: 'bold',
+      color: '#f87171',
+      stroke: '#050814',
+      strokeThickness: 8,
+    })
       .setOrigin(0.5)
       .setDepth(30);
 
@@ -552,18 +548,18 @@ export class GameScene extends Phaser.Scene {
       if (kind === 'spinner') {
         enemy.rotation += 2.6 * dt;
       } else if (kind === 'boss') {
-        if (enemy.y < 155) {
-          enemy.setVelocity(0, 90);
+        if (enemy.y < 310) {
+          enemy.setVelocity(0, 180);
         } else {
           const dir = (enemy.getData('dir') as number) || 1;
-          const speed = 110 + this.sector * 12;
+          const speed = 220 + this.sector * 24;
           enemy.setVelocity(dir * speed, 0);
-          if (enemy.x > width - 64) enemy.setData('dir', -1);
-          if (enemy.x < 64) enemy.setData('dir', 1);
+          if (enemy.x > width - 128) enemy.setData('dir', -1);
+          if (enemy.x < 128) enemy.setData('dir', 1);
 
           if (time >= this.bossNextShotAt) {
             this.bossNextShotAt = time + Math.max(550, 1150 - this.sector * 70);
-            this.fireBossOrbs(enemy.x, enemy.y + 34);
+            this.fireBossOrbs(enemy.x, enemy.y + 68);
           }
         }
       }
@@ -572,7 +568,7 @@ export class GameScene extends Phaser.Scene {
 
   private fireBossOrbs(x: number, y: number): void {
     const angles = [-0.32, 0, 0.32];
-    const speed = 240 + this.sector * 18;
+    const speed = 480 + this.sector * 36;
     for (const offset of angles) {
       const orb = this.enemyOrbs.get(x, y, 'enemy-orb') as Phaser.Physics.Arcade.Image | null;
       if (!orb) continue;
@@ -582,7 +578,7 @@ export class GameScene extends Phaser.Scene {
   }
 
   private updateCoins(dt: number): void {
-    const magnetRadius = 90 + saveManager.get().upgrades.magnet * 55;
+    const magnetRadius = 180 + saveManager.get().upgrades.magnet * 110;
 
     for (const obj of this.coins.getChildren()) {
       const coin = obj as Phaser.Physics.Arcade.Image;
@@ -592,11 +588,11 @@ export class GameScene extends Phaser.Scene {
       const dy = this.player.y - coin.y;
       const dist = Math.hypot(dx, dy);
 
-      if (dist < magnetRadius && dist > 1) {
-        const pull = 380;
+      if (dist < magnetRadius && dist > 2) {
+        const pull = 760;
         coin.setVelocity((dx / dist) * pull, (dy / dist) * pull);
       } else {
-        coin.setVelocity(0, 115);
+        coin.setVelocity(0, 230);
       }
     }
     void dt;
@@ -607,28 +603,28 @@ export class GameScene extends Phaser.Scene {
 
     for (const obj of this.bullets.getChildren()) {
       const b = obj as Phaser.Physics.Arcade.Image;
-      if (b.active && (b.y < -30 || b.x < -30 || b.x > width + 30)) {
+      if (b.active && (b.y < -60 || b.x < -60 || b.x > width + 60)) {
         b.disableBody(true, true);
       }
     }
 
     for (const obj of this.enemyOrbs.getChildren()) {
       const o = obj as Phaser.Physics.Arcade.Image;
-      if (o.active && (o.y > height + 30 || o.x < -30 || o.x > width + 30)) {
+      if (o.active && (o.y > height + 60 || o.x < -60 || o.x > width + 60)) {
         o.disableBody(true, true);
       }
     }
 
     for (const obj of this.enemies.getChildren()) {
       const e = obj as Phaser.Physics.Arcade.Image;
-      if (e.active && e.y > height + 50 && e.getData('kind') !== 'boss') {
+      if (e.active && e.y > height + 100 && e.getData('kind') !== 'boss') {
         e.destroy();
       }
     }
 
     for (const obj of this.coins.getChildren()) {
       const c = obj as Phaser.Physics.Arcade.Image;
-      if (c.active && c.y > height + 30) {
+      if (c.active && c.y > height + 60) {
         c.destroy();
       }
     }
@@ -678,12 +674,12 @@ export class GameScene extends Phaser.Scene {
     const valuePerDrop = Math.max(1, Math.round(coinDrop / drops));
     for (let i = 0; i < drops; i++) {
       const c = this.coins.create(
-        enemy.x + Phaser.Math.Between(-18, 18),
-        enemy.y + Phaser.Math.Between(-12, 12),
+        enemy.x + Phaser.Math.Between(-36, 36),
+        enemy.y + Phaser.Math.Between(-24, 24),
         'coin'
       ) as Phaser.Physics.Arcade.Image;
       c.setData('value', valuePerDrop);
-      c.setVelocity(Phaser.Math.Between(-45, 45), 95);
+      c.setVelocity(Phaser.Math.Between(-90, 90), 190);
     }
 
     enemy.destroy();
@@ -752,7 +748,7 @@ export class GameScene extends Phaser.Scene {
 
   private spawnBurst(x: number, y: number, tint: number, count: number): void {
     const emitter = this.add.particles(x, y, 'particle-spark', {
-      speed: { min: 45, max: 190 },
+      speed: { min: 90, max: 380 },
       scale: { start: 0.9, end: 0 },
       alpha: { start: 1, end: 0 },
       lifespan: 380,
