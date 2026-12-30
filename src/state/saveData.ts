@@ -1,4 +1,5 @@
 import { ytPlayables } from '../sdk/ytPlayables';
+import type { TranslationDict } from '../i18n/translations';
 
 export interface UpgradeLevels {
   hull: number;      // Max shield hits (0..4)
@@ -9,8 +10,8 @@ export interface UpgradeLevels {
 
 export interface UpgradeSpec {
   key: keyof UpgradeLevels;
-  title: string;
-  desc: string;
+  titleKey: keyof TranslationDict;
+  descKey: keyof TranslationDict;
   icon: string;
   accent: number;
   maxLevel: number;
@@ -21,8 +22,8 @@ export interface UpgradeSpec {
 export const UPGRADE_SPECS: UpgradeSpec[] = [
   {
     key: 'hull',
-    title: 'Hull Shield',
-    desc: '+1 Max Shield Hit per run',
+    titleKey: 'hullTitle',
+    descKey: 'hullDesc',
     icon: 'icon-shield',
     accent: 0xe5e5e5,
     maxLevel: 4,
@@ -31,8 +32,8 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
   },
   {
     key: 'fireRate',
-    title: 'Pulse Cannon',
-    desc: 'Faster plasma fire rate',
+    titleKey: 'fireRateTitle',
+    descKey: 'fireRateDesc',
     icon: 'icon-bolt',
     accent: 0xd4d4d8,
     maxLevel: 5,
@@ -41,8 +42,8 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
   },
   {
     key: 'magnet',
-    title: 'Star Magnet',
-    desc: 'Wider coin pickup radius',
+    titleKey: 'magnetTitle',
+    descKey: 'magnetDesc',
     icon: 'icon-magnet',
     accent: 0xf472b6,
     maxLevel: 4,
@@ -51,8 +52,8 @@ export const UPGRADE_SPECS: UpgradeSpec[] = [
   },
   {
     key: 'spread',
-    title: 'Multi-Barrel',
-    desc: 'Add twin / triple blasters',
+    titleKey: 'spreadTitle',
+    descKey: 'spreadDesc',
     icon: 'icon-barrel',
     accent: 0xa855f7,
     maxLevel: 2,

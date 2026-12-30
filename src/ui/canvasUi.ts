@@ -96,6 +96,7 @@ export function drawText(
     strokeColor?: string;
     strokeWidth?: number;
     alpha?: number;
+    maxWidth?: number;
   }
 ): void {
   ctx.save();
@@ -107,10 +108,10 @@ export function drawText(
     ctx.strokeStyle = opts.strokeColor;
     ctx.lineWidth = opts.strokeWidth;
     ctx.lineJoin = 'round';
-    ctx.strokeText(text, x, y);
+    ctx.strokeText(text, x, y, opts.maxWidth);
   }
   ctx.fillStyle = opts.color ?? '#ffffff';
-  ctx.fillText(text, x, y);
+  ctx.fillText(text, x, y, opts.maxWidth);
   ctx.restore();
 }
 
@@ -573,6 +574,12 @@ export class ButtonGroup {
         ctx.stroke();
         if (btn.icon) {
           drawUiIcon(ctx, btn.icon, 0, 0, btn.iconScale ?? 0.75);
+        } else if (btn.label) {
+          drawText(ctx, btn.label, 0, 1, {
+            size: btn.fontSize ?? 22,
+            color: btn.textColor ?? '#ffffff',
+            maxWidth: btn.w - 16,
+          });
         }
         ctx.restore();
         continue;
@@ -642,9 +649,15 @@ export class ButtonGroup {
       }
 
       const labelY = btn.subtitle ? -13 : 1;
+      const textMaxW = btn.adBadge
+        ? btn.w - 148
+        : btn.icon
+          ? btn.w - 112
+          : btn.w - 32;
       drawText(ctx, btn.label, labelX, labelY, {
         size: btn.fontSize ?? 32,
         color: btn.textColor ?? '#ffffff',
+        maxWidth: textMaxW,
       });
 
       if (btn.subtitle) {
@@ -653,6 +666,7 @@ export class ButtonGroup {
           weight: 'normal',
           color: '#e2e8f0',
           alpha: 0.82,
+          maxWidth: textMaxW,
         });
       }
 

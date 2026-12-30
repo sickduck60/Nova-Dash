@@ -81,6 +81,18 @@ class YouTubePlayablesService {
     return this.systemPaused || this.adActive;
   }
 
+  public async getLanguage(): Promise<string> {
+    try {
+      const sdkLang = await window.ytgame?.system?.getLanguage?.();
+      if (sdkLang && typeof sdkLang === 'string') {
+        return sdkLang;
+      }
+    } catch {
+      // Fallback to browser navigator language outside Playables
+    }
+    return typeof navigator !== 'undefined' ? navigator.language || 'en' : 'en';
+  }
+
   public onPauseChange(cb: PauseHandler): () => void {
     this.pauseListeners.add(cb);
     return () => this.pauseListeners.delete(cb);

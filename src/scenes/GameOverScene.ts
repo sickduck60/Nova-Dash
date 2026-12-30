@@ -1,5 +1,6 @@
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
+import { i18n } from '../i18n/translations';
 import {
   CanvasGameEngine,
   GAME_HEIGHT,
@@ -29,7 +30,7 @@ export class GameOverScene implements GameScene {
   private onReviveCallback?: () => void;
   private busy = false;
   private savedRunCoins = false;
-  private statusText = 'Revive with a video or jump right back in';
+  private statusText = '';
 
   constructor(private engine: CanvasGameEngine) {}
 
@@ -42,7 +43,7 @@ export class GameOverScene implements GameScene {
     this.onReviveCallback = data.onRevive;
     this.busy = false;
     this.savedRunCoins = false;
-    this.statusText = 'Revive with a video or jump right back in';
+    this.statusText = i18n.t('gameOverHint');
 
     this.buttons.clear();
     let nextY = 794;
@@ -53,23 +54,23 @@ export class GameOverScene implements GameScene {
         y: nextY,
         w: 636,
         h: 118,
-        label: 'REVIVE + FULL SHIELD',
+        label: i18n.t('reviveBtn'),
         fill: 0x16a34a,
         fillBottom: 0x15803d,
         stroke: 0x86efac,
         fontSize: 30,
         radius: 30,
         adBadge: true,
-        subtitle: 'Second chance • Continue right here',
+        subtitle: i18n.t('reviveSub'),
         onClick: async () => {
           if (this.busy || !this.reviveBtn) return;
           this.busy = true;
           this.reviveBtn.enabled = false;
-          this.statusText = 'Requesting optional rewarded ad...';
+          this.statusText = i18n.t('requestingAd');
 
           const res = await ytPlayables.requestRewardedAd(
             'revive-second-chance-v1',
-            'Second Chance: Full Shield Revive'
+            i18n.t('simReviveTitle')
           );
 
           this.busy = false;
@@ -79,7 +80,7 @@ export class GameOverScene implements GameScene {
             this.onReviveCallback?.();
           } else {
             this.reviveBtn.enabled = true;
-            this.statusText = 'Ad not completed — play again or return to menu.';
+            this.statusText = i18n.t('adNotCompleted');
           }
         },
       });
@@ -91,7 +92,7 @@ export class GameOverScene implements GameScene {
       y: nextY,
       w: 636,
       h: 114,
-      label: 'PLAY AGAIN',
+      label: i18n.t('playAgain'),
       fill: 0x171717,
       fillBottom: 0x000000,
       stroke: 0xffffff,
@@ -103,7 +104,7 @@ export class GameOverScene implements GameScene {
         this.busy = true;
         this.retryBtn.enabled = false;
         await this.commitRunResults();
-        this.statusText = 'Starting new run...';
+        this.statusText = i18n.t('startingNewRun');
 
         await ytPlayables.requestInterstitialAd('game-over-restart');
 
@@ -120,7 +121,7 @@ export class GameOverScene implements GameScene {
       y: nextY + 138,
       w: 460,
       h: 90,
-      label: 'MAIN MENU',
+      label: i18n.t('mainMenu'),
       fill: 0x0a0a0a,
       fillBottom: 0x000000,
       stroke: 0x404040,
@@ -157,21 +158,26 @@ export class GameOverScene implements GameScene {
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     drawPanel(ctx, cx, cy, 756, 980, 0xf43f5e, 0x050505, 0.98, 40);
-    drawPillBadge(ctx, cx, 376, `SECTOR ${this.sector}`, 0x2a040f, 0xfb7185, '#fda4af', 20);
-    drawText(ctx, 'SHIELD DEPLETED', cx, 452, { size: 54, color: '#ffffff' });
+    drawPillBadge(ctx, cx, 376, i18n.t('sectorLabel', { n: this.sector }), 0x2a040f, 0xfb7185, '#fda4af', 20);
+    drawText(ctx, i18n.t('shieldDepleted'), cx, 452, {
+      size: 52,
+      color: '#ffffff',
+      maxWidth: 680,
+    });
 
     drawPanel(ctx, cx - 165, 578, 300, 144, 0x525252, 0x000000, 0.96, 26);
-    drawText(ctx, 'SCORE', cx - 165, 544, { size: 19, color: '#a3a3a3' });
+    drawText(ctx, i18n.t('score'), cx - 165, 544, { size: 19, color: '#a3a3a3', maxWidth: 260 });
     drawText(ctx, `${this.score}`, cx - 165, 598, { size: 40, color: '#ffffff' });
 
     drawPanel(ctx, cx + 165, 578, 300, 144, 0xfacc15, 0x000000, 0.96, 26);
-    drawText(ctx, 'COINS', cx + 165, 544, { size: 19, color: '#a3a3a3' });
+    drawText(ctx, i18n.t('coins'), cx + 165, 544, { size: 19, color: '#a3a3a3', maxWidth: 260 });
     drawText(ctx, `+${this.coinsEarned}`, cx + 165, 598, { size: 40, color: '#facc15' });
 
     drawText(ctx, this.statusText, cx, 686, {
       size: 22,
       weight: 'normal',
       color: '#94a3b8',
+      maxWidth: 680,
     });
 
     this.buttons.draw(ctx);

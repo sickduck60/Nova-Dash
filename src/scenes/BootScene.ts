@@ -1,26 +1,29 @@
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
+import { i18n } from '../i18n/translations';
 import { CanvasGameEngine, GAME_HEIGHT, GAME_WIDTH, GameScene } from '../engine/gameEngine';
 import { drawText } from '../ui/canvasUi';
 
 export class BootScene implements GameScene {
   private progress = 0.28;
-  private statusText = 'Initializing Playables SDK...';
+  private statusText = '';
   private glowPhase = 0;
 
   constructor(private engine: CanvasGameEngine) {}
 
   public onEnter(): void {
     this.progress = 0.28;
-    this.statusText = 'Initializing Playables SDK...';
+    this.statusText = i18n.t('bootInit');
     this.glowPhase = 0;
 
     window.setTimeout(async () => {
       ytPlayables.signalFirstFrameReady();
       ytPlayables.init();
+      await i18n.init();
+
       this.progress = 0.62;
-      this.statusText = 'Loading Cloud Save...';
+      this.statusText = i18n.t('bootLoadSave');
 
       const save = await saveManager.load();
       soundEngine.init(save.mutedByUser);
@@ -59,6 +62,7 @@ export class BootScene implements GameScene {
       size: 26,
       weight: 'normal',
       color: '#a3a3a3',
+      maxWidth: 760,
     });
 
     const barW = 420;

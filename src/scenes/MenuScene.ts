@@ -1,6 +1,7 @@
 import { ytPlayables } from '../sdk/ytPlayables';
 import { countAffordableUpgrades, saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
+import { i18n } from '../i18n/translations';
 import {
   CanvasGameEngine,
   GAME_WIDTH,
@@ -36,6 +37,9 @@ export class MenuScene implements GameScene {
   private stars: Star[] = [];
   private buttons = new ButtonGroup();
   private soundBtn!: CanvasButton;
+  private langBtn!: CanvasButton;
+  private launchBtn!: CanvasButton;
+  private hangarBtn!: CanvasButton;
   private sparks: ThrusterSpark[] = [];
   private spawnTimer = 0;
   private radarAngle = 0;
@@ -50,6 +54,24 @@ export class MenuScene implements GameScene {
     this.stars = createStarfield(65);
     this.sparks = [];
     this.buttons.clear();
+
+    // Top-left compact locale selector pill (defaults to ytgame.system.getLanguage())
+    this.langBtn = this.buttons.add({
+      x: 68,
+      y: 72,
+      w: 80,
+      h: 80,
+      label: i18n.getBadge(),
+      fill: 0x000000,
+      stroke: 0x525252,
+      shape: 'circle',
+      fontSize: 22,
+      textColor: '#e5e5e5',
+      onClick: () => {
+        i18n.cycleLocale();
+        this.refreshLabels();
+      },
+    });
 
     this.soundBtn = this.buttons.add({
       x: GAME_WIDTH - 68,
@@ -72,12 +94,12 @@ export class MenuScene implements GameScene {
       this.soundBtn.icon = soundEngine.isMuted() ? 'sound-off' : 'sound-on';
     });
 
-    this.buttons.add({
+    this.launchBtn = this.buttons.add({
       x: GAME_WIDTH / 2,
       y: 944,
       w: 680,
       h: 118,
-      label: `LAUNCH SECTOR ${save.highestSector}`,
+      label: i18n.t('launchSector', { n: save.highestSector }),
       fill: 0x171717,
       fillBottom: 0x000000,
       stroke: 0xffffff,
@@ -93,12 +115,12 @@ export class MenuScene implements GameScene {
       },
     });
 
-    this.buttons.add({
+    this.hangarBtn = this.buttons.add({
       x: GAME_WIDTH / 2,
       y: 1098,
       w: 680,
       h: 108,
-      label: 'SHIP HANGAR & PERKS',
+      label: i18n.t('hangarBtn'),
       fill: 0x0d0d0d,
       fillBottom: 0x000000,
       stroke: 0x737373,
@@ -111,6 +133,13 @@ export class MenuScene implements GameScene {
     });
 
     ytPlayables.signalGameReady();
+  }
+
+  private refreshLabels(): void {
+    const save = saveManager.get();
+    this.langBtn.label = i18n.getBadge();
+    this.launchBtn.label = i18n.t('launchSector', { n: save.highestSector });
+    this.hangarBtn.label = i18n.t('hangarBtn');
   }
 
   public onExit(): void {
@@ -170,7 +199,7 @@ export class MenuScene implements GameScene {
 
     updateAndDrawSpace(ctx, this.stars, this.dt, 0.9);
 
-    drawPillBadge(ctx, cx, 142, 'ARCADE SECTOR RUNNER', 0x000000, 0x525252, '#d4d4d8', 18);
+    drawPillBadge(ctx, cx, 142, i18n.t('menuTagline'), 0x000000, 0x525252, '#d4d4d8', 18);
     drawText(ctx, 'NOVA DASH', cx, 224, {
       size: 94,
       color: '#ffffff',
@@ -241,9 +270,9 @@ export class MenuScene implements GameScene {
 
     // 3 Glassmorphic Stat Tiles
     const tileY = 740;
-    this.drawStatTile(ctx, cx - 266, tileY, 'trophy', 'BEST', `${save.highScore}`, '#ffffff', 0xfacc15);
-    this.drawStatTile(ctx, cx, tileY, 'shield', 'SECTOR', `${save.highestSector}`, '#ffffff', 0x737373);
-    this.drawStatTile(ctx, cx + 266, tileY, 'coin', 'COINS', `${save.coins}`, '#facc15', 0xfacc15);
+    this.drawStatTile(ctx, cx - 266, tileY, 'trophy', i18n.t('best'), `${save.highScore}`, '#ffffff', 0xfacc15);
+    this.drawStatTile(ctx, cx, tileY, 'shield', i18n.t('sector'), `${save.highestSector}`, '#ffffff', 0x737373);
+    this.drawStatTile(ctx, cx + 266, tileY, 'coin', i18n.t('coins'), `${save.coins}`, '#facc15', 0xfacc15);
 
     this.buttons.draw(ctx);
 
@@ -254,7 +283,7 @@ export class MenuScene implements GameScene {
         ctx,
         cx + 265,
         1048,
-        `${affordable} READY`,
+        i18n.t('readyBadge', { n: affordable }),
         0x16a34a,
         0x86efac,
         '#ffffff',
@@ -264,12 +293,13 @@ export class MenuScene implements GameScene {
     }
 
     const controlHint = this.engine.isTouchDevice
-      ? 'Touch & drag anywhere to steer'
-      : 'Drag with mouse or use WASD / Arrows';
+      ? i18n.t('hintTouch')
+      : i18n.t('hintDesktop');
     drawText(ctx, controlHint, cx, 1236, {
       size: 23,
       weight: 'normal',
       color: '#a3a3a3',
+      maxWidth: 780,
     });
   }
 
@@ -288,10 +318,12 @@ export class MenuScene implements GameScene {
     drawText(ctx, label, x, y + 2, {
       size: 19,
       color: '#a3a3a3',
+      maxWidth: 210,
     });
     drawText(ctx, value, x, y + 44, {
       size: 36,
       color: valueColor,
+      maxWidth: 210,
     });
   }
 }

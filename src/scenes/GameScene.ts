@@ -1,6 +1,7 @@
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
+import { i18n } from '../i18n/translations';
 import {
   CanvasGameEngine,
   GAME_HEIGHT,
@@ -229,7 +230,7 @@ export class GameScene implements IGameScene {
       y: cy - 96,
       w: 480,
       h: 102,
-      label: 'RESUME',
+      label: i18n.t('resume'),
       fill: 0x171717,
       fillBottom: 0x000000,
       stroke: 0xffffff,
@@ -243,7 +244,7 @@ export class GameScene implements IGameScene {
       y: cy + 24,
       w: 480,
       h: 94,
-      label: 'RESTART SECTOR',
+      label: i18n.t('restartSector'),
       fill: 0x0d0d0d,
       fillBottom: 0x000000,
       stroke: 0x737373,
@@ -263,7 +264,7 @@ export class GameScene implements IGameScene {
       y: cy + 138,
       w: 480,
       h: 94,
-      label: 'SOUND: ON',
+      label: i18n.t('soundOn'),
       fill: 0x064e3b,
       fillBottom: 0x022c22,
       stroke: 0x34d399,
@@ -281,7 +282,7 @@ export class GameScene implements IGameScene {
       y: cy + 254,
       w: 480,
       h: 88,
-      label: 'EXIT TO MENU',
+      label: i18n.t('exitToMenu'),
       fill: 0x0a0a0a,
       fillBottom: 0x000000,
       stroke: 0x404040,
@@ -295,7 +296,7 @@ export class GameScene implements IGameScene {
   private syncPauseSoundBtn(): void {
     if (!this.soundBtn) return;
     const muted = soundEngine.isMuted();
-    this.soundBtn.label = muted ? 'SOUND: OFF' : 'SOUND: ON';
+    this.soundBtn.label = muted ? i18n.t('soundOff') : i18n.t('soundOn');
     this.soundBtn.icon = muted ? 'sound-off' : 'sound-on';
     this.soundBtn.fill = muted ? 0x260c14 : 0x064e3b;
     this.soundBtn.fillBottom = muted ? 0x0d0407 : 0x022c22;
@@ -935,12 +936,13 @@ export class GameScene implements IGameScene {
     // Boss warning banner
     if (this.bossWarningTimer > 0) {
       const alpha = this.bossWarningTimer < 1.5 ? this.bossWarningTimer / 1.5 : 1;
-      drawText(ctx, `SECTOR ${this.sector} BOSS INCOMING`, GAME_WIDTH / 2, 440, {
+      drawText(ctx, i18n.t('bossIncoming', { n: this.sector }), GAME_WIDTH / 2, 440, {
         size: 40,
         color: '#f87171',
         strokeColor: '#000000',
         strokeWidth: 8,
         alpha,
+        maxWidth: 820,
       });
     }
 
@@ -970,10 +972,11 @@ export class GameScene implements IGameScene {
     ctx.lineTo(GAME_WIDTH, 146);
     ctx.stroke();
 
-    drawText(ctx, `SECTOR ${this.sector}`, 34, 34, {
+    drawText(ctx, i18n.t('sectorLabel', { n: this.sector }), 34, 34, {
       size: 21,
       color: '#a3a3a3',
       align: 'left',
+      maxWidth: 260,
     });
     drawText(ctx, `${this.score}`, 34, 74, {
       size: 42,
@@ -1042,9 +1045,10 @@ export class GameScene implements IGameScene {
       const boss = this.enemies.find((e) => e.kind === 'boss');
       if (boss) {
         const pct = clamp(boss.hp / this.bossMaxHp, 0, 1);
-        drawText(ctx, 'SECTOR BOSS', GAME_WIDTH / 2, 162, {
+        drawText(ctx, i18n.t('sectorBoss'), GAME_WIDTH / 2, 162, {
           size: 18,
           color: '#fca5a5',
+          maxWidth: 480,
         });
         ctx.fillStyle = '#171717';
         ctx.fillRect(GAME_WIDTH / 2 - 260, 180, 520, 16);
@@ -1065,8 +1069,12 @@ export class GameScene implements IGameScene {
     ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
 
     drawPanel(ctx, cx, cy, 640, 740, 0x525252, 0x050505, 0.98, 40);
-    drawPillBadge(ctx, cx, cy - 282, `SECTOR ${this.sector}`, 0x000000, 0x525252, '#d4d4d8', 18);
-    drawText(ctx, 'GAME PAUSED', cx, cy - 210, { size: 50, color: '#ffffff' });
+    drawPillBadge(ctx, cx, cy - 282, i18n.t('sectorLabel', { n: this.sector }), 0x000000, 0x525252, '#d4d4d8', 18);
+    drawText(ctx, i18n.t('gamePaused'), cx, cy - 210, {
+      size: 48,
+      color: '#ffffff',
+      maxWidth: 560,
+    });
 
     this.pauseButtons.draw(ctx);
   }

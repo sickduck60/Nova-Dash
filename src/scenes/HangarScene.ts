@@ -6,6 +6,7 @@ import {
   UpgradeSpec,
 } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
+import { i18n } from '../i18n/translations';
 import {
   CanvasGameEngine,
   GAME_WIDTH,
@@ -29,7 +30,7 @@ export class HangarScene implements GameScene {
   private stars: Star[] = [];
   private buttons = new ButtonGroup();
   private adBtn!: CanvasButton;
-  private statusText = 'Upgrade ship systems with Star Coins';
+  private statusText = '';
   private adBusy = false;
   private dt = 0;
 
@@ -37,7 +38,7 @@ export class HangarScene implements GameScene {
 
   public onEnter(): void {
     this.stars = createStarfield(45);
-    this.statusText = 'Upgrade ship systems with Star Coins';
+    this.statusText = i18n.t('hangarSubtitle');
     this.adBusy = false;
     this.rebuildButtons();
   }
@@ -74,7 +75,7 @@ export class HangarScene implements GameScene {
         y,
         w: 204,
         h: 94,
-        label: isMax ? 'MAXED' : `${cost}`,
+        label: isMax ? i18n.t('maxed') : `${cost}`,
         fill: isMax ? 0x141414 : canAfford ? 0x1c1c1c : 0x0a0a0a,
         fillBottom: isMax ? 0x050505 : 0x000000,
         stroke: isMax ? 0x404040 : canAfford ? 0xffffff : 0x404040,
@@ -104,23 +105,23 @@ export class HangarScene implements GameScene {
       y: 1268,
       w: 784,
       h: 124,
-      label: 'SUPPLY DROP: +100 COINS',
+      label: i18n.t('supplyDrop'),
       fill: 0x7c3aed,
       fillBottom: 0x5b21b6,
       stroke: 0xd8b4fe,
       fontSize: 30,
       radius: 30,
       adBadge: true,
-      subtitle: 'Optional video reward • Never required',
+      subtitle: i18n.t('optionalVideoNeverReq'),
       onClick: async () => {
         if (this.adBusy) return;
         this.adBusy = true;
         this.adBtn.enabled = false;
-        this.statusText = 'Requesting optional rewarded ad...';
+        this.statusText = i18n.t('requestingAd');
 
         const result = await ytPlayables.requestRewardedAd(
           'hangar-100-coins-v1',
-          'Supply Drop: +100 Star Coins'
+          i18n.t('simSupplyTitle')
         );
 
         this.adBusy = false;
@@ -130,12 +131,12 @@ export class HangarScene implements GameScene {
           saveManager.get().coins += 100;
           await saveManager.persist();
           soundEngine.playRewardEarned();
-          this.statusText = '+100 Star Coins added!';
+          this.statusText = i18n.t('coinsAdded');
           this.rebuildButtons();
         } else if (result.reason === 'not_earned') {
-          this.statusText = 'Ad skipped — earn coins in sectors anytime!';
+          this.statusText = i18n.t('adSkippedHangar');
         } else {
-          this.statusText = 'Ad unavailable right now — earn coins in sectors!';
+          this.statusText = i18n.t('adUnavailableHangar');
         }
       },
     });
@@ -161,9 +162,10 @@ export class HangarScene implements GameScene {
     const save = saveManager.get();
     updateAndDrawSpace(ctx, this.stars, this.dt, 0.6);
 
-    drawText(ctx, 'HANGAR', GAME_WIDTH / 2, 86, {
-      size: 46,
+    drawText(ctx, i18n.t('hangarTitle'), GAME_WIDTH / 2, 86, {
+      size: 44,
       color: '#ffffff',
+      maxWidth: 340,
     });
 
     drawPanel(ctx, GAME_WIDTH - 150, 86, 224, 68, 0xfacc15, 0x050505, 0.95, 34);
@@ -177,6 +179,7 @@ export class HangarScene implements GameScene {
       size: 22,
       weight: 'normal',
       color: '#a3a3a3',
+      maxWidth: 780,
     });
 
     UPGRADE_SPECS.forEach((spec, idx) => {
@@ -196,7 +199,6 @@ export class HangarScene implements GameScene {
 
     drawPanel(ctx, GAME_WIDTH / 2, y, 784, 188, spec.accent, 0x050505, 0.95, 30);
 
-    // Icon badge
     ctx.save();
     ctx.fillStyle = hexToCss(spec.accent, 0.14);
     ctx.beginPath();
@@ -208,19 +210,20 @@ export class HangarScene implements GameScene {
     ctx.restore();
     drawUiIcon(ctx, spec.icon as IconKind, 136, y, 1.05);
 
-    drawText(ctx, spec.title, 212, y - 48, {
+    drawText(ctx, i18n.t(spec.titleKey), 212, y - 48, {
       size: 32,
       color: '#ffffff',
       align: 'left',
+      maxWidth: 380,
     });
-    drawText(ctx, spec.desc, 212, y - 4, {
+    drawText(ctx, i18n.t(spec.descKey), 212, y - 4, {
       size: 22,
       weight: 'normal',
       color: '#a3a3a3',
       align: 'left',
+      maxWidth: 380,
     });
 
-    // High-contrast segmented level progress bar
     for (let i = 0; i < spec.maxLevel; i++) {
       const filled = i < level;
       ctx.fillStyle = filled ? hexToCss(spec.accent) : '#1f1f1f';
@@ -231,11 +234,18 @@ export class HangarScene implements GameScene {
     }
 
     if (!isMax && !canAfford) {
-      drawText(ctx, `Need ${deficit} more`, 212 + spec.maxLevel * 44 + 14, y + 46, {
-        size: 18,
-        color: '#fbbf24',
-        align: 'left',
-      });
+      drawText(
+        ctx,
+        i18n.t('needMore', { n: deficit }),
+        212 + spec.maxLevel * 44 + 14,
+        y + 46,
+        {
+          size: 18,
+          color: '#fbbf24',
+          align: 'left',
+          maxWidth: 180,
+        }
+      );
     }
   }
 }

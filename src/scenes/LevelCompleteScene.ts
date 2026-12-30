@@ -1,6 +1,7 @@
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
+import { i18n } from '../i18n/translations';
 import {
   CanvasGameEngine,
   GAME_HEIGHT,
@@ -38,7 +39,7 @@ export class LevelCompleteScene implements GameScene {
   private revivedThisRun = false;
   private doubled = false;
   private busy = false;
-  private statusText = 'Optional perk or proceed straight to the next sector';
+  private statusText = '';
   private dt = 0;
 
   constructor(private engine: CanvasGameEngine) {}
@@ -51,7 +52,7 @@ export class LevelCompleteScene implements GameScene {
     this.revivedThisRun = Boolean(data.revivedThisRun);
     this.doubled = false;
     this.busy = false;
-    this.statusText = 'Optional perk or proceed straight to the next sector';
+    this.statusText = i18n.t('levelCompleteHint');
     this.stars = createStarfield(50);
 
     this.buttons.clear();
@@ -62,25 +63,25 @@ export class LevelCompleteScene implements GameScene {
       h: 118,
       label:
         this.coinsEarned > 0
-          ? `DOUBLE COINS (+${this.coinsEarned})`
-          : 'NO COINS TO DOUBLE',
+          ? i18n.t('doubleCoins', { n: this.coinsEarned })
+          : i18n.t('noCoinsToDouble'),
       fill: 0x7c3aed,
       fillBottom: 0x5b21b6,
       stroke: 0xd8b4fe,
       fontSize: 30,
       radius: 30,
       adBadge: true,
-      subtitle: 'Optional video reward',
+      subtitle: i18n.t('optionalVideo'),
       enabled: this.coinsEarned > 0,
       onClick: async () => {
         if (this.busy || this.doubled || this.coinsEarned <= 0) return;
         this.busy = true;
         this.doubleBtn.enabled = false;
-        this.statusText = 'Requesting optional rewarded ad...';
+        this.statusText = i18n.t('requestingAd');
 
         const res = await ytPlayables.requestRewardedAd(
           'double-coins-bonus-v1',
-          `Double Sector ${this.sector} Coins (+${this.coinsEarned})`
+          i18n.t('simDoubleTitle', { n: this.sector, c: this.coinsEarned })
         );
 
         this.busy = false;
@@ -90,11 +91,11 @@ export class LevelCompleteScene implements GameScene {
           saveManager.get().coins += this.coinsEarned;
           await saveManager.persist();
           soundEngine.playRewardEarned();
-          this.doubleBtn.label = '2X BONUS CLAIMED';
-          this.statusText = 'Bonus coins added! Ready for next sector.';
+          this.doubleBtn.label = i18n.t('bonusClaimed');
+          this.statusText = i18n.t('bonusAddedNext');
         } else {
           this.doubleBtn.enabled = true;
-          this.statusText = 'No ad bonus claimed — tap Next Sector anytime.';
+          this.statusText = i18n.t('noAdBonus');
         }
       },
     });
@@ -104,7 +105,7 @@ export class LevelCompleteScene implements GameScene {
       y: 952,
       w: 640,
       h: 118,
-      label: `NEXT SECTOR (${this.sector + 1})`,
+      label: i18n.t('nextSector', { n: this.sector + 1 }),
       fill: 0x171717,
       fillBottom: 0x000000,
       stroke: 0xffffff,
@@ -115,7 +116,7 @@ export class LevelCompleteScene implements GameScene {
         if (this.busy) return;
         this.busy = true;
         this.nextBtn.enabled = false;
-        this.statusText = 'Loading next sector...';
+        this.statusText = i18n.t('loadingNextSector');
 
         await ytPlayables.requestInterstitialAd(`sector-${this.sector}-complete`);
 
@@ -132,7 +133,7 @@ export class LevelCompleteScene implements GameScene {
       y: 1104,
       w: 305,
       h: 92,
-      label: 'HANGAR',
+      label: i18n.t('hangarShort'),
       fill: 0x0d0d0d,
       fillBottom: 0x000000,
       stroke: 0x737373,
@@ -148,7 +149,7 @@ export class LevelCompleteScene implements GameScene {
       y: 1104,
       w: 305,
       h: 92,
-      label: 'MAIN MENU',
+      label: i18n.t('mainMenu'),
       fill: 0x0a0a0a,
       fillBottom: 0x000000,
       stroke: 0x404040,
@@ -182,18 +183,19 @@ export class LevelCompleteScene implements GameScene {
     updateAndDrawSpace(ctx, this.stars, this.dt, 0.8);
 
     drawPanel(ctx, cx, cy, 760, 1020, 0x22c55e, 0x050505, 0.96, 40);
-    drawPillBadge(ctx, cx, 360, 'MISSION COMPLETE', 0x052e16, 0x4ade80, '#86efac', 20);
-    drawText(ctx, `SECTOR ${this.sector} CLEARED`, cx, 438, {
-      size: 52,
+    drawPillBadge(ctx, cx, 360, i18n.t('missionComplete'), 0x052e16, 0x4ade80, '#86efac', 20);
+    drawText(ctx, i18n.t('sectorCleared', { n: this.sector }), cx, 438, {
+      size: 50,
       color: '#ffffff',
+      maxWidth: 680,
     });
 
     drawPanel(ctx, cx - 165, 575, 300, 150, 0x525252, 0x000000, 0.96, 26);
-    drawText(ctx, 'SCORE', cx - 165, 540, { size: 20, color: '#a3a3a3' });
+    drawText(ctx, i18n.t('score'), cx - 165, 540, { size: 20, color: '#a3a3a3', maxWidth: 260 });
     drawText(ctx, `${this.score}`, cx - 165, 594, { size: 42, color: '#ffffff' });
 
     drawPanel(ctx, cx + 165, 575, 300, 150, 0xfacc15, 0x000000, 0.96, 26);
-    drawText(ctx, 'COINS', cx + 165, 540, { size: 20, color: '#a3a3a3' });
+    drawText(ctx, i18n.t('coins'), cx + 165, 540, { size: 20, color: '#a3a3a3', maxWidth: 260 });
     const displayCoins = this.doubled ? this.coinsEarned * 2 : this.coinsEarned;
     drawText(ctx, `+${displayCoins}`, cx + 165, 594, { size: 42, color: '#facc15' });
 
@@ -201,6 +203,7 @@ export class LevelCompleteScene implements GameScene {
       size: 22,
       weight: 'normal',
       color: '#94a3b8',
+      maxWidth: 680,
     });
 
     this.buttons.draw(ctx);

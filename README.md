@@ -11,6 +11,7 @@ A fast-paced, endless 2D arcade sector shooter built with **zero-dependency Vani
 - **Endless Escalating Sectors & Bosses:** Fight through Drones, Chargers, aiming Gunner interceptors (that shoot back), and Heavy Spinners (Sector 2+) before facing each Sector Boss, with a live wave progress chevron and boss target HUD.
 - **Touch & Desktop Controls:** 1:1 relative thumb-drag steering (`1.15×` touch sensitivity, multi-touch pointer tracking) plus mouse drag and `WASD` / Arrow keys with auto-fire.
 - **Ship Hangar & Upgrades:** Spend Star Coins earned in battle on **Hull Shield**, **Pulse Cannon**, **Star Magnet**, and **Multi-Barrel** upgrades.
+- **Global Localization (`ytgame.system.getLanguage()`):** Automatically detects BCP-47 locales for 10 languages (`en`, `es`, `pt`, `fr`, `de`, `hi`, `ja`, `ko`, `zh-Hans`, `zh-Hant`), with a top-left menu locale switcher and `?lang=` query testing.
 - **Zero-Dependency Audio & Visuals:** Procedural Web Audio synthesizer (with DynamicsCompressor + Pause menu & Main Menu sound toggles) and `2×` procedural vector sprites—zero external runtime asset or font requests.
 - **Tiny Bundle Size:** Packaged production bundle (`nova-dash-playable.zip`) has **zero runtime dependencies** and sits around **~20 KiB**, well under YouTube Playables' 15 MiB / 30 MiB limits.
 
