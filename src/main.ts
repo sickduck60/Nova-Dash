@@ -1,0 +1,35 @@
+import Phaser from 'phaser';
+import { BootScene } from './scenes/BootScene';
+import { MenuScene } from './scenes/MenuScene';
+import { HangarScene } from './scenes/HangarScene';
+import { GameScene } from './scenes/GameScene';
+import { LevelCompleteScene } from './scenes/LevelCompleteScene';
+import { GameOverScene } from './scenes/GameOverScene';
+
+const config: Phaser.Types.Core.GameConfig = {
+  type: Phaser.AUTO,
+  parent: 'game-container',
+  width: 450,
+  height: 800,
+  backgroundColor: '#070b1a',
+  scale: {
+    mode: Phaser.Scale.FIT,
+    autoCenter: Phaser.Scale.CENTER_BOTH,
+  },
+  physics: {
+    default: 'arcade',
+    arcade: {
+      debug: false,
+    },
+  },
+  scene: [
+    BootScene,
+    MenuScene,
+    HangarScene,
+    GameScene,
+    LevelCompleteScene,
+    GameOverScene,
+  ],
+};
+
+new Phaser.Game(config);

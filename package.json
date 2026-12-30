@@ -1,0 +1,21 @@
+{
+  "name": "nova-dash-playable",
+  "version": "1.0.0",
+  "private": true,
+  "description": "2D arcade game for YouTube Playables with Pre-roll, Interstitial, and Rewarded Ads integration",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "dependencies": {
+    "phaser": "^3.90.0"
+  },
+  "devDependencies": {
+    "archiver": "^7.0.1",
+    "typescript": "^5.8.2",
+    "vite": "^6.2.0"
+  }
+}

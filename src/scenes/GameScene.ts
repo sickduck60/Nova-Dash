@@ -1,0 +1,826 @@
+import Phaser from 'phaser';
+import { ytPlayables } from '../sdk/ytPlayables';
+import { saveManager } from '../state/saveData';
+import { soundEngine } from '../audio/soundEngine';
+import { createNeonButton, createPanel, createStarfield, updateStarfield } from '../ui/uiHelpers';
+
+export interface GameSceneData {
+  sector: number;
+  score: number;
+  revivedThisRun: boolean;
+}
+
+type EnemyKind = 'drone' | 'charger' | 'spinner' | 'boss';
+
+export class GameScene extends Phaser.Scene {
+  private stars: Phaser.GameObjects.Image[] = [];
+  private player!: Phaser.Physics.Arcade.Image;
+  private shieldAura!: Phaser.GameObjects.Image;
+
+  private bullets!: Phaser.Physics.Arcade.Group;
+  private enemyOrbs!: Phaser.Physics.Arcade.Group;
+  private enemies!: Phaser.Physics.Arcade.Group;
+  private coins!: Phaser.Physics.Arcade.Group;
+
+  private cursors?: Phaser.Types.Input.Keyboard.CursorKeys;
+  private wasd?: {
+    up: Phaser.Input.Keyboard.Key;
+    down: Phaser.Input.Keyboard.Key;
+    left: Phaser.Input.Keyboard.Key;
+    right: Phaser.Input.Keyboard.Key;
+  };
+
+  private sector = 1;
+  private score = 0;
+  private runCoins = 0;
+  private hp = 1;
+  private maxHp = 1;
+  private revivedThisRun = false;
+
+  private waveElapsed = 0;
+  private waveDuration = 22;
+  private bossSpawned = false;
+  private activeBoss: Phaser.Physics.Arcade.Image | null = null;
+  private bossMaxHp = 1;
+
+  private invulnUntil = 0;
+  private nextFireAt = 0;
+  private nextSpawnAt = 0;
+  private bossNextShotAt = 0;
+  private comboCount = 0;
+  private comboResetAt = 0;
+
+  private pointerTarget: { x: number; y: number } | null = null;
+  private userPaused = false;
+  private systemPaused = false;
+  private ended = false;
+
+  private hudScore!: Phaser.GameObjects.Text;
+  private hudCoins!: Phaser.GameObjects.Text;
+  private hudHp!: Phaser.GameObjects.Text;
+  private bossBarBg!: Phaser.GameObjects.Rectangle;
+  private bossBarFill!: Phaser.GameObjects.Rectangle;
+  private waveBarFill!: Phaser.GameObjects.Rectangle;
+  private pauseOverlay?: Phaser.GameObjects.Container;
+
+  private unsubPause?: () => void;
+
+  constructor() {
+    super({ key: 'GameScene' });
+  }
+
+  public init(data: Partial<GameSceneData>): void {
+    this.sector = Math.max(1, data.sector ?? 1);
+    this.score = data.score ?? 0;
+    this.revivedThisRun = Boolean(data.revivedThisRun);
+    this.runCoins = 0;
+    this.waveElapsed = 0;
+    this.waveDuration = Math.min(28, 18 + this.sector * 1.5);
+    this.bossSpawned = false;
+    this.activeBoss = null;
+    this.invulnUntil = 0;
+    this.nextFireAt = 0;
+    this.nextSpawnAt = 0;
+    this.bossNextShotAt = 0;
+    this.comboCount = 0;
+    this.comboResetAt = 0;
+    this.pointerTarget = null;
+    this.userPaused = false;
+    this.systemPaused = ytPlayables.isPaused();
+    this.ended = false;
+  }
+
+  public create(): void {
+    const { width, height } = this.scale;
+    const save = saveManager.get();
+
+    this.maxHp = 1 + save.upgrades.hull;
+    this.hp = this.maxHp;
+
+    this.stars = createStarfield(this, 65);
+
+    // Physics groups
+    this.bullets = this.physics.add.group({ maxSize: 60 });
+    this.enemyOrbs = this.physics.add.group({ maxSize: 40 });
+    this.enemies = this.physics.add.group();
+    this.coins = this.physics.add.group();
+
+    // Player
+    this.player = this.physics.add.image(width / 2, height - 125, 'player-ship');
+    this.player.setCollideWorldBounds(true);
+    this.player.setCircle(14, 8, 10);
+
+    this.shieldAura = this.add.image(this.player.x, this.player.y, 'player-shield').setAlpha(0.35);
+
+    // Keyboard controls
+    if (this.input.keyboard) {
+      this.cursors = this.input.keyboard.createCursorKeys();
+      this.wasd = {
+        up: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.W),
+        down: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.S),
+        left: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.A),
+        right: this.input.keyboard.addKey(Phaser.Input.Keyboard.KeyCodes.D),
+      };
+    }
+
+    // Touch / Mouse steering
+    this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      soundEngine.unlock();
+      if (this.isEffectivelyPaused()) return;
+      if (pointer.y > 75) {
+        this.pointerTarget = { x: pointer.x, y: Math.max(110, pointer.y - 45) };
+      }
+    });
+
+    this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
+      if (!pointer.isDown || this.isEffectivelyPaused()) return;
+      if (pointer.y > 75) {
+        this.pointerTarget = { x: pointer.x, y: Math.max(110, pointer.y - 45) };
+      }
+    });
+
+    this.input.on('pointerup', () => {
+      this.pointerTarget = null;
+    });
+
+    // Collisions
+    this.physics.add.overlap(
+      this.bullets,
+      this.enemies,
+      this.onBulletHitEnemy as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      undefined,
+      this
+    );
+    this.physics.add.overlap(
+      this.player,
+      this.enemies,
+      this.onPlayerHitHazard as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      undefined,
+      this
+    );
+    this.physics.add.overlap(
+      this.player,
+      this.enemyOrbs,
+      this.onPlayerHitOrb as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      undefined,
+      this
+    );
+    this.physics.add.overlap(
+      this.player,
+      this.coins,
+      this.onCollectCoin as Phaser.Types.Physics.Arcade.ArcadePhysicsCallback,
+      undefined,
+      this
+    );
+
+    this.buildHud();
+
+    // Sync with YouTube Playables system pause/resume (including ads)
+    this.unsubPause = ytPlayables.onPauseChange((paused) => {
+      this.systemPaused = paused;
+      this.syncPauseState();
+    });
+
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.unsubPause?.();
+      this.unsubPause = undefined;
+    });
+
+    this.events.on('revive-player', () => {
+      this.handleReviveGranted();
+    });
+  }
+
+  private buildHud(): void {
+    const { width } = this.scale;
+
+    this.add.rectangle(width / 2, 34, width, 68, 0x050814, 0.78).setDepth(20);
+
+    this.add
+      .text(16, 14, `SECTOR ${this.sector}`, {
+        fontSize: '13px',
+        fontStyle: 'bold',
+        color: '#38bdf8',
+      })
+      .setDepth(21);
+
+    this.hudScore = this.add
+      .text(16, 32, `${this.score}`, {
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#f8fafc',
+      })
+      .setDepth(21);
+
+    this.hudCoins = this.add
+      .text(width / 2, 22, `+${this.runCoins} C`, {
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#facc15',
+      })
+      .setOrigin(0.5)
+      .setDepth(21);
+
+    this.hudHp = this.add
+      .text(width - 66, 22, this.formatHearts(), {
+        fontSize: '15px',
+        fontStyle: 'bold',
+        color: '#38bdf8',
+      })
+      .setOrigin(1, 0.5)
+      .setDepth(21);
+
+    // Pause button
+    const pauseBtn = this.add
+      .text(width - 28, 24, '||', {
+        fontSize: '16px',
+        fontStyle: 'bold',
+        color: '#e2e8f0',
+        backgroundColor: '#1e293b',
+        padding: { x: 8, y: 4 },
+      })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setInteractive({ useHandCursor: true });
+
+    pauseBtn.on('pointerup', () => {
+      if (this.ended || this.systemPaused) return;
+      soundEngine.playClick();
+      this.toggleUserPause();
+    });
+
+    // Sector wave progress bar
+    this.add.rectangle(width / 2, 62, width - 32, 5, 0x1e293b).setDepth(21);
+    this.waveBarFill = this.add
+      .rectangle(16, 62, 0, 5, 0x38bdf8)
+      .setOrigin(0, 0.5)
+      .setDepth(22);
+
+    // Boss HP bar (hidden until boss arrives)
+    this.bossBarBg = this.add
+      .rectangle(width / 2, 82, 260, 10, 0x1e293b)
+      .setDepth(21)
+      .setVisible(false);
+    this.bossBarFill = this.add
+      .rectangle(width / 2 - 130, 82, 260, 10, 0xef4444)
+      .setOrigin(0, 0.5)
+      .setDepth(22)
+      .setVisible(false);
+  }
+
+  private formatHearts(): string {
+    return `SHIELD ${this.hp}/${this.maxHp}`;
+  }
+
+  private toggleUserPause(): void {
+    this.userPaused = !this.userPaused;
+    this.syncPauseState();
+    if (this.userPaused) {
+      this.showPauseOverlay();
+    } else {
+      this.hidePauseOverlay();
+    }
+  }
+
+  private syncPauseState(): void {
+    if (this.isEffectivelyPaused()) {
+      this.physics.world.pause();
+    } else {
+      this.physics.world.resume();
+    }
+  }
+
+  private isEffectivelyPaused(): boolean {
+    return this.userPaused || this.systemPaused || this.ended;
+  }
+
+  private showPauseOverlay(): void {
+    if (this.pauseOverlay) return;
+    const { width, height } = this.scale;
+
+    const container = this.add.container(0, 0).setDepth(50);
+    const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x050814, 0.78);
+    const panel = createPanel(this, width / 2, height / 2, 300, 220, 0x38bdf8);
+    const title = this.add
+      .text(width / 2, height / 2 - 62, 'PAUSED', {
+        fontSize: '28px',
+        fontStyle: 'bold',
+        color: '#f8fafc',
+      })
+      .setOrigin(0.5);
+
+    const resumeBtn = createNeonButton(
+      this,
+      width / 2,
+      height / 2 + 4,
+      220,
+      48,
+      'RESUME',
+      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '17px' },
+      () => this.toggleUserPause()
+    );
+
+    const quitBtn = createNeonButton(
+      this,
+      width / 2,
+      height / 2 + 64,
+      220,
+      42,
+      'EXIT TO MENU',
+      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '14px' },
+      () => {
+        this.scene.start('MenuScene');
+      }
+    );
+
+    container.add([dim, panel, title, resumeBtn.container, quitBtn.container]);
+    this.pauseOverlay = container;
+  }
+
+  private hidePauseOverlay(): void {
+    this.pauseOverlay?.destroy(true);
+    this.pauseOverlay = undefined;
+  }
+
+  public update(time: number, delta: number): void {
+    if (this.isEffectivelyPaused()) return;
+
+    const dt = Math.min(delta / 1000, 0.05);
+    updateStarfield(this, this.stars, dt, this.bossSpawned ? 1.5 : 1.1);
+
+    this.updatePlayerMovement(dt);
+    this.updateAutoFire(time);
+    this.updateWaveLogic(time, dt);
+    this.updateEnemies(time, dt);
+    this.updateCoins(dt);
+    this.cleanupOffscreen();
+
+    // Update invulnerability flicker
+    if (time < this.invulnUntil) {
+      this.player.setAlpha(Math.sin(time * 0.03) > 0 ? 1 : 0.35);
+      this.shieldAura.setAlpha(0.7);
+    } else {
+      this.player.setAlpha(1);
+      this.shieldAura.setAlpha(0.28);
+    }
+    this.shieldAura.setPosition(this.player.x, this.player.y);
+
+    if (this.comboCount > 0 && time > this.comboResetAt) {
+      this.comboCount = 0;
+    }
+  }
+
+  private updatePlayerMovement(dt: number): void {
+    const speed = 340;
+    let vx = 0;
+    let vy = 0;
+
+    if (this.cursors && this.wasd) {
+      if (this.cursors.left.isDown || this.wasd.left.isDown) vx -= 1;
+      if (this.cursors.right.isDown || this.wasd.right.isDown) vx += 1;
+      if (this.cursors.up.isDown || this.wasd.up.isDown) vy -= 1;
+      if (this.cursors.down.isDown || this.wasd.down.isDown) vy += 1;
+    }
+
+    if (vx !== 0 || vy !== 0) {
+      const len = Math.hypot(vx, vy);
+      this.player.setVelocity((vx / len) * speed, (vy / len) * speed);
+      this.pointerTarget = null;
+    } else if (this.pointerTarget) {
+      const dx = this.pointerTarget.x - this.player.x;
+      const dy = this.pointerTarget.y - this.player.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 6) {
+        const followSpeed = Math.min(540, dist * 14);
+        this.player.setVelocity((dx / dist) * followSpeed, (dy / dist) * followSpeed);
+      } else {
+        this.player.setVelocity(0, 0);
+      }
+    } else {
+      this.player.setVelocity(0, 0);
+    }
+
+    // Clamp top below HUD
+    if (this.player.y < 105) {
+      this.player.y = 105;
+    }
+    this.player.rotation = Phaser.Math.Clamp((this.player.body?.velocity.x ?? 0) * 0.0007, -0.22, 0.22);
+    void dt;
+  }
+
+  private updateAutoFire(time: number): void {
+    if (time < this.nextFireAt) return;
+
+    const upgrades = saveManager.get().upgrades;
+    const fireIntervalMs = Math.max(95, 220 - upgrades.fireRate * 24);
+    this.nextFireAt = time + fireIntervalMs;
+
+    const spread = upgrades.spread;
+    if (spread === 0) {
+      this.spawnBullet(this.player.x, this.player.y - 24, 0, -680);
+    } else if (spread === 1) {
+      this.spawnBullet(this.player.x - 11, this.player.y - 20, -25, -680);
+      this.spawnBullet(this.player.x + 11, this.player.y - 20, 25, -680);
+    } else {
+      this.spawnBullet(this.player.x, this.player.y - 24, 0, -700);
+      this.spawnBullet(this.player.x - 13, this.player.y - 18, -85, -670);
+      this.spawnBullet(this.player.x + 13, this.player.y - 18, 85, -670);
+    }
+
+    soundEngine.playShoot();
+  }
+
+  private spawnBullet(x: number, y: number, vx: number, vy: number): void {
+    const bullet = this.bullets.get(x, y, 'bullet-cyan') as Phaser.Physics.Arcade.Image | null;
+    if (!bullet) return;
+    bullet.enableBody(true, x, y, true, true);
+    bullet.setVelocity(vx, vy);
+  }
+
+  private updateWaveLogic(time: number, dt: number): void {
+    const { width } = this.scale;
+
+    if (!this.bossSpawned) {
+      this.waveElapsed += dt;
+      const pct = Phaser.Math.Clamp(this.waveElapsed / this.waveDuration, 0, 1);
+      this.waveBarFill.width = (width - 32) * pct;
+
+      if (time >= this.nextSpawnAt) {
+        this.spawnEnemyWave();
+        const interval = Math.max(380, 960 - this.sector * 65);
+        this.nextSpawnAt = time + interval;
+      }
+
+      if (this.waveElapsed >= this.waveDuration) {
+        this.spawnSectorBoss(time);
+      }
+    } else if (this.activeBoss && this.activeBoss.active) {
+      const hpVal = (this.activeBoss.getData('hp') as number) ?? 0;
+      const pct = Phaser.Math.Clamp(hpVal / this.bossMaxHp, 0, 1);
+      this.bossBarFill.width = 260 * pct;
+    }
+  }
+
+  private spawnEnemyWave(): void {
+    const { width } = this.scale;
+    const x = Phaser.Math.Between(36, width - 36);
+    const roll = Math.random();
+
+    let kind: EnemyKind = 'drone';
+    if (roll > 0.78 && this.sector >= 2) {
+      kind = 'spinner';
+    } else if (roll > 0.5) {
+      kind = 'charger';
+    }
+
+    const texture =
+      kind === 'spinner'
+        ? 'enemy-spinner'
+        : kind === 'charger'
+          ? 'enemy-charger'
+          : 'enemy-drone';
+
+    const enemy = this.enemies.create(x, -26, texture) as Phaser.Physics.Arcade.Image;
+    enemy.setData('kind', kind);
+
+    if (kind === 'drone') {
+      enemy.setData('hp', 1 + Math.floor(this.sector / 3));
+      enemy.setData('coins', 1);
+      enemy.setData('points', 25);
+      enemy.setVelocity(Phaser.Math.Between(-35, 35), 145 + this.sector * 14);
+    } else if (kind === 'charger') {
+      enemy.setData('hp', 2 + Math.floor(this.sector / 3));
+      enemy.setData('coins', 2);
+      enemy.setData('points', 45);
+      const dx = this.player.x - x;
+      enemy.setVelocity(Phaser.Math.Clamp(dx * 0.45, -130, 130), 210 + this.sector * 16);
+    } else {
+      enemy.setData('hp', 5 + this.sector * 2);
+      enemy.setData('coins', 4);
+      enemy.setData('points', 110);
+      enemy.setVelocity(Phaser.Math.Between(-45, 45), 95 + this.sector * 8);
+    }
+  }
+
+  private spawnSectorBoss(time: number): void {
+    this.bossSpawned = true;
+    const { width } = this.scale;
+
+    const boss = this.enemies.create(width / 2, -55, 'enemy-boss') as Phaser.Physics.Arcade.Image;
+    this.bossMaxHp = 28 + this.sector * 14;
+    boss.setData('kind', 'boss' as EnemyKind);
+    boss.setData('hp', this.bossMaxHp);
+    boss.setData('coins', 15 + this.sector * 5);
+    boss.setData('points', 500 + this.sector * 150);
+    boss.setData('dir', 1);
+    boss.setCircle(32, 10, 10);
+
+    this.activeBoss = boss;
+    this.bossNextShotAt = time + 1200;
+    this.bossBarBg.setVisible(true);
+    this.bossBarFill.setVisible(true);
+    this.bossBarFill.width = 260;
+
+    // Warning banner
+    const warn = this.add
+      .text(width / 2, 220, `SECTOR ${this.sector} BOSS INCOMING`, {
+        fontSize: '20px',
+        fontStyle: 'bold',
+        color: '#f87171',
+        stroke: '#050814',
+        strokeThickness: 4,
+      })
+      .setOrigin(0.5)
+      .setDepth(30);
+
+    this.tweens.add({
+      targets: warn,
+      alpha: 0,
+      duration: 1500,
+      delay: 700,
+      onComplete: () => warn.destroy(),
+    });
+  }
+
+  private updateEnemies(time: number, dt: number): void {
+    const { width } = this.scale;
+    for (const obj of this.enemies.getChildren()) {
+      const enemy = obj as Phaser.Physics.Arcade.Image;
+      if (!enemy.active) continue;
+      const kind = enemy.getData('kind') as EnemyKind;
+
+      if (kind === 'spinner') {
+        enemy.rotation += 2.6 * dt;
+      } else if (kind === 'boss') {
+        if (enemy.y < 155) {
+          enemy.setVelocity(0, 90);
+        } else {
+          const dir = (enemy.getData('dir') as number) || 1;
+          const speed = 110 + this.sector * 12;
+          enemy.setVelocity(dir * speed, 0);
+          if (enemy.x > width - 64) enemy.setData('dir', -1);
+          if (enemy.x < 64) enemy.setData('dir', 1);
+
+          if (time >= this.bossNextShotAt) {
+            this.bossNextShotAt = time + Math.max(550, 1150 - this.sector * 70);
+            this.fireBossOrbs(enemy.x, enemy.y + 34);
+          }
+        }
+      }
+    }
+  }
+
+  private fireBossOrbs(x: number, y: number): void {
+    const angles = [-0.32, 0, 0.32];
+    const speed = 240 + this.sector * 18;
+    for (const offset of angles) {
+      const orb = this.enemyOrbs.get(x, y, 'enemy-orb') as Phaser.Physics.Arcade.Image | null;
+      if (!orb) continue;
+      orb.enableBody(true, x, y, true, true);
+      orb.setVelocity(Math.sin(offset) * speed, Math.cos(offset) * speed);
+    }
+  }
+
+  private updateCoins(dt: number): void {
+    const magnetRadius = 90 + saveManager.get().upgrades.magnet * 55;
+
+    for (const obj of this.coins.getChildren()) {
+      const coin = obj as Phaser.Physics.Arcade.Image;
+      if (!coin.active) continue;
+
+      const dx = this.player.x - coin.x;
+      const dy = this.player.y - coin.y;
+      const dist = Math.hypot(dx, dy);
+
+      if (dist < magnetRadius && dist > 1) {
+        const pull = 380;
+        coin.setVelocity((dx / dist) * pull, (dy / dist) * pull);
+      } else {
+        coin.setVelocity(0, 115);
+      }
+    }
+    void dt;
+  }
+
+  private cleanupOffscreen(): void {
+    const { height, width } = this.scale;
+
+    for (const obj of this.bullets.getChildren()) {
+      const b = obj as Phaser.Physics.Arcade.Image;
+      if (b.active && (b.y < -30 || b.x < -30 || b.x > width + 30)) {
+        b.disableBody(true, true);
+      }
+    }
+
+    for (const obj of this.enemyOrbs.getChildren()) {
+      const o = obj as Phaser.Physics.Arcade.Image;
+      if (o.active && (o.y > height + 30 || o.x < -30 || o.x > width + 30)) {
+        o.disableBody(true, true);
+      }
+    }
+
+    for (const obj of this.enemies.getChildren()) {
+      const e = obj as Phaser.Physics.Arcade.Image;
+      if (e.active && e.y > height + 50 && e.getData('kind') !== 'boss') {
+        e.destroy();
+      }
+    }
+
+    for (const obj of this.coins.getChildren()) {
+      const c = obj as Phaser.Physics.Arcade.Image;
+      if (c.active && c.y > height + 30) {
+        c.destroy();
+      }
+    }
+  }
+
+  private onBulletHitEnemy(
+    bulletObj: Phaser.GameObjects.GameObject,
+    enemyObj: Phaser.GameObjects.GameObject
+  ): void {
+    const bullet = bulletObj as Phaser.Physics.Arcade.Image;
+    const enemy = enemyObj as Phaser.Physics.Arcade.Image;
+    if (!bullet.active || !enemy.active) return;
+
+    bullet.disableBody(true, true);
+
+    const hp = ((enemy.getData('hp') as number) ?? 1) - 1;
+    enemy.setData('hp', hp);
+
+    if (hp > 0) {
+      soundEngine.playHit();
+      enemy.setTintFill(0xffffff);
+      this.time.delayedCall(55, () => {
+        if (enemy.active) enemy.clearTint();
+      });
+      return;
+    }
+
+    this.destroyEnemy(enemy);
+  }
+
+  private destroyEnemy(enemy: Phaser.Physics.Arcade.Image): void {
+    const kind = enemy.getData('kind') as EnemyKind;
+    const points = (enemy.getData('points') as number) ?? 25;
+    const coinDrop = (enemy.getData('coins') as number) ?? 1;
+
+    this.comboCount = Math.min(8, this.comboCount + 1);
+    this.comboResetAt = this.time.now + 2000;
+    const multiplier = 1 + Math.floor(this.comboCount / 3);
+    this.score += points * multiplier;
+    this.hudScore.setText(`${this.score}`);
+
+    this.spawnBurst(enemy.x, enemy.y, kind === 'boss' ? 0xf87171 : 0x38bdf8, kind === 'boss' ? 28 : 10);
+    soundEngine.playExplosion();
+
+    // Drop coins
+    const drops = kind === 'boss' ? 8 : Math.min(3, coinDrop);
+    const valuePerDrop = Math.max(1, Math.round(coinDrop / drops));
+    for (let i = 0; i < drops; i++) {
+      const c = this.coins.create(
+        enemy.x + Phaser.Math.Between(-18, 18),
+        enemy.y + Phaser.Math.Between(-12, 12),
+        'coin'
+      ) as Phaser.Physics.Arcade.Image;
+      c.setData('value', valuePerDrop);
+      c.setVelocity(Phaser.Math.Between(-45, 45), 95);
+    }
+
+    enemy.destroy();
+
+    if (kind === 'boss') {
+      this.activeBoss = null;
+      this.bossBarBg.setVisible(false);
+      this.bossBarFill.setVisible(false);
+      this.handleSectorCleared();
+    }
+  }
+
+  private onCollectCoin(
+    _playerObj: Phaser.GameObjects.GameObject,
+    coinObj: Phaser.GameObjects.GameObject
+  ): void {
+    const coin = coinObj as Phaser.Physics.Arcade.Image;
+    if (!coin.active) return;
+    const val = (coin.getData('value') as number) ?? 1;
+    coin.destroy();
+
+    this.runCoins += val;
+    this.score += val * 10;
+    this.hudCoins.setText(`+${this.runCoins} C`);
+    this.hudScore.setText(`${this.score}`);
+    soundEngine.playCoin();
+  }
+
+  private onPlayerHitHazard(
+    _playerObj: Phaser.GameObjects.GameObject,
+    enemyObj: Phaser.GameObjects.GameObject
+  ): void {
+    const enemy = enemyObj as Phaser.Physics.Arcade.Image;
+    if (!enemy.active) return;
+    if (enemy.getData('kind') !== 'boss') {
+      this.spawnBurst(enemy.x, enemy.y, 0xf43f5e, 10);
+      enemy.destroy();
+    }
+    this.applyPlayerDamage();
+  }
+
+  private onPlayerHitOrb(
+    _playerObj: Phaser.GameObjects.GameObject,
+    orbObj: Phaser.GameObjects.GameObject
+  ): void {
+    const orb = orbObj as Phaser.Physics.Arcade.Image;
+    if (!orb.active) return;
+    orb.disableBody(true, true);
+    this.applyPlayerDamage();
+  }
+
+  private applyPlayerDamage(): void {
+    if (this.ended || this.time.now < this.invulnUntil) return;
+
+    this.hp -= 1;
+    this.hudHp.setText(this.formatHearts());
+    this.invulnUntil = this.time.now + 1600;
+    this.cameras.main.shake(180, 0.012);
+    soundEngine.playDamage();
+    this.spawnBurst(this.player.x, this.player.y, 0x38bdf8, 14);
+
+    if (this.hp <= 0) {
+      this.handlePlayerDefeated();
+    }
+  }
+
+  private spawnBurst(x: number, y: number, tint: number, count: number): void {
+    const emitter = this.add.particles(x, y, 'particle-spark', {
+      speed: { min: 45, max: 190 },
+      scale: { start: 0.9, end: 0 },
+      alpha: { start: 1, end: 0 },
+      lifespan: 380,
+      tint,
+      emitting: false,
+    });
+    emitter.explode(count);
+    this.time.delayedCall(420, () => emitter.destroy());
+  }
+
+  private handleSectorCleared(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.physics.world.pause();
+    soundEngine.playLevelClear();
+
+    const save = saveManager.get();
+    save.coins += this.runCoins;
+    if (this.score > save.highScore) save.highScore = this.score;
+    if (this.sector + 1 > save.highestSector) save.highestSector = this.sector + 1;
+    void saveManager.persist();
+    void ytPlayables.sendScore(this.score);
+
+    this.time.delayedCall(450, () => {
+      this.scene.start('LevelCompleteScene', {
+        sector: this.sector,
+        score: this.score,
+        coinsEarned: this.runCoins,
+        revivedThisRun: this.revivedThisRun,
+      });
+    });
+  }
+
+  private handlePlayerDefeated(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.physics.world.pause();
+
+    this.scene.pause();
+    this.scene.launch('GameOverScene', {
+      sector: this.sector,
+      score: this.score,
+      coinsEarned: this.runCoins,
+      canRevive: !this.revivedThisRun,
+    });
+  }
+
+  private handleReviveGranted(): void {
+    this.revivedThisRun = true;
+    this.ended = false;
+    this.hp = this.maxHp;
+    this.hudHp.setText(this.formatHearts());
+    this.invulnUntil = this.time.now + 2600;
+
+    // Clear nearby enemy orbs & non-boss enemies for a clean second chance
+    for (const obj of this.enemyOrbs.getChildren()) {
+      (obj as Phaser.Physics.Arcade.Image).disableBody(true, true);
+    }
+    for (const obj of this.enemies.getChildren()) {
+      const e = obj as Phaser.Physics.Arcade.Image;
+      if (e.active && e.getData('kind') !== 'boss') {
+        this.spawnBurst(e.x, e.y, 0x38bdf8, 8);
+        e.destroy();
+      }
+    }
+
+    this.physics.world.resume();
+    this.scene.resume();
+    soundEngine.playRewardEarned();
+  }
+}
