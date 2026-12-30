@@ -5,6 +5,8 @@ import { soundEngine } from '../audio/soundEngine';
 import {
   createNeonButton,
   createPanel,
+  createPillBadge,
+  createSpaceBackdrop,
   createStarfield,
   createText,
   updateStarfield,
@@ -65,9 +67,10 @@ export class GameScene extends Phaser.Scene {
 
   private hudScore!: Phaser.GameObjects.Text;
   private hudCoins!: Phaser.GameObjects.Text;
-  private hudHp!: Phaser.GameObjects.Text;
+  private shieldPips: Phaser.GameObjects.Rectangle[] = [];
   private bossBarBg!: Phaser.GameObjects.Rectangle;
   private bossBarFill!: Phaser.GameObjects.Rectangle;
+  private bossLabel!: Phaser.GameObjects.Text;
   private waveBarFill!: Phaser.GameObjects.Rectangle;
   private pauseOverlay?: Phaser.GameObjects.Container;
 
@@ -107,6 +110,7 @@ export class GameScene extends Phaser.Scene {
     this.maxHp = 1 + save.upgrades.hull;
     this.hp = this.maxHp;
 
+    createSpaceBackdrop(this);
     this.stars = createStarfield(this, 65);
 
     // Physics groups
@@ -223,51 +227,66 @@ export class GameScene extends Phaser.Scene {
   private buildHud(): void {
     const { width } = this.scale;
 
-    this.add.rectangle(width / 2, 68, width, 136, 0x050814, 0.78).setDepth(20);
+    // Frosted top HUD bar
+    const hudBg = this.add.graphics().setDepth(20);
+    hudBg.fillGradientStyle(0x060b1c, 0x060b1c, 0x0a132c, 0x0a132c, 0.88);
+    hudBg.fillRect(0, 0, width, 140);
+    hudBg.lineStyle(2, 0x38bdf8, 0.22);
+    hudBg.lineBetween(0, 140, width, 140);
 
-    createText(this, 32, 28, `SECTOR ${this.sector}`, {
-      fontSize: '26px',
+    // Left: Sector pill + Score
+    createText(this, 34, 24, `SECTOR ${this.sector}`, {
+      fontSize: '21px',
       fontStyle: 'bold',
       color: '#38bdf8',
+      letterSpacing: 2,
     }).setDepth(21);
 
-    this.hudScore = createText(this, 32, 64, `${this.score}`, {
-      fontSize: '40px',
+    this.hudScore = createText(this, 34, 54, `${this.score}`, {
+      fontSize: '42px',
       fontStyle: 'bold',
       color: '#f8fafc',
     }).setDepth(21);
 
-    this.hudCoins = createText(this, width / 2, 44, `+${this.runCoins} C`, {
-      fontSize: '32px',
-      fontStyle: 'bold',
-      color: '#facc15',
-    })
-      .setOrigin(0.5)
-      .setDepth(21);
+    // Center: Coin Pill
+    const coinPill = this.add.graphics().setDepth(21);
+    coinPill.fillStyle(0x111a33, 0.92);
+    coinPill.fillRoundedRect(width / 2 - 94, 26, 188, 58, 29);
+    coinPill.lineStyle(2, 0xfacc15, 0.5);
+    coinPill.strokeRoundedRect(width / 2 - 94, 26, 188, 58, 29);
+    this.add.image(width / 2 - 52, 55, 'coin').setScale(0.76).setDepth(22);
 
-    this.hudHp = createText(this, width - 132, 44, this.formatHearts(), {
-      fontSize: '30px',
+    this.hudCoins = createText(this, width / 2 + 16, 55, `+${this.runCoins}`, {
+      fontSize: '28px',
       fontStyle: 'bold',
-      color: '#38bdf8',
-    })
-      .setOrigin(1, 0.5)
-      .setDepth(21);
-
-    // Pause button with generous 96x96 touch target
-    const pauseBg = this.add
-      .rectangle(width - 58, 56, 76, 68, 0x1e293b)
-      .setStrokeStyle(2, 0x475569)
-      .setDepth(21);
-    createText(this, width - 58, 56, '||', {
-      fontSize: '30px',
-      fontStyle: 'bold',
-      color: '#e2e8f0',
+      color: '#fde047',
     })
       .setOrigin(0.5)
       .setDepth(22);
 
+    // Right: Shield Pips + Icon
+    this.shieldPips = [];
+    const pipStartX = width - 134;
+    this.add.image(pipStartX - (this.maxHp - 1) * 28 - 30, 55, 'icon-shield').setScale(0.62).setDepth(22);
+    for (let i = 0; i < this.maxHp; i++) {
+      const pipX = pipStartX - (this.maxHp - 1 - i) * 28;
+      const pip = this.add
+        .rectangle(pipX, 55, 20, 32, 0x38bdf8)
+        .setStrokeStyle(2, 0x7dd3fc)
+        .setDepth(22);
+      this.shieldPips.push(pip);
+    }
+    this.refreshShieldPips();
+
+    // Pause button with generous 96x96 touch target
+    const pauseBg = this.add
+      .circle(width - 58, 55, 34, 0x111a33, 0.95)
+      .setStrokeStyle(2.5, 0x38bdf8, 0.55)
+      .setDepth(21);
+    const pauseIcon = this.add.image(width - 58, 55, 'icon-pause').setScale(0.65).setDepth(22);
+
     const pauseZone = this.add
-      .zone(width - 58, 56, 96, 96)
+      .zone(width - 58, 55, 96, 96)
       .setDepth(23)
       .setInteractive({ useHandCursor: true });
 
@@ -275,12 +294,14 @@ export class GameScene extends Phaser.Scene {
     pauseZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.ended || this.systemPaused) return;
       pausePointerId = pointer.id;
-      pauseBg.setScale(0.94);
+      pauseBg.setScale(0.92);
+      pauseIcon.setScale(0.6);
     });
     pauseZone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
       const matched = pausePointerId === pointer.id;
       pausePointerId = null;
       pauseBg.setScale(1);
+      pauseIcon.setScale(0.65);
       if (!matched || this.ended || this.systemPaused) return;
       soundEngine.unlock();
       soundEngine.playClick();
@@ -289,29 +310,44 @@ export class GameScene extends Phaser.Scene {
     pauseZone.on('pointerout', () => {
       pausePointerId = null;
       pauseBg.setScale(1);
+      pauseIcon.setScale(0.65);
     });
 
     // Sector wave progress bar
-    this.add.rectangle(width / 2, 124, width - 64, 10, 0x1e293b).setDepth(21);
+    this.add.rectangle(width / 2, 122, width - 68, 10, 0x1e293b).setDepth(21);
     this.waveBarFill = this.add
-      .rectangle(32, 124, 0, 10, 0x38bdf8)
+      .rectangle(34, 122, 0, 10, 0x38bdf8)
       .setOrigin(0, 0.5)
       .setDepth(22);
 
     // Boss HP bar (hidden until boss arrives)
+    this.bossLabel = createText(this, width / 2, 162, 'SECTOR BOSS', {
+      fontSize: '18px',
+      fontStyle: 'bold',
+      color: '#fca5a5',
+      letterSpacing: 3,
+    })
+      .setOrigin(0.5)
+      .setDepth(22)
+      .setVisible(false);
     this.bossBarBg = this.add
-      .rectangle(width / 2, 164, 520, 20, 0x1e293b)
+      .rectangle(width / 2, 188, 520, 16, 0x1e293b)
+      .setStrokeStyle(2, 0xef4444, 0.5)
       .setDepth(21)
       .setVisible(false);
     this.bossBarFill = this.add
-      .rectangle(width / 2 - 260, 164, 520, 20, 0xef4444)
+      .rectangle(width / 2 - 260, 188, 520, 16, 0xef4444)
       .setOrigin(0, 0.5)
       .setDepth(22)
       .setVisible(false);
   }
 
-  private formatHearts(): string {
-    return `SHIELD ${this.hp}/${this.maxHp}`;
+  private refreshShieldPips(): void {
+    this.shieldPips.forEach((pip, idx) => {
+      const active = idx < this.hp;
+      pip.setFillStyle(active ? 0x38bdf8 : 0x1e293b, active ? 1 : 0.7);
+      pip.setStrokeStyle(2, active ? 0x7dd3fc : 0x334155);
+    });
   }
 
   private toggleUserPause(): void {
@@ -344,10 +380,11 @@ export class GameScene extends Phaser.Scene {
     const { width, height } = this.scale;
 
     const container = this.add.container(0, 0).setDepth(50);
-    const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x050814, 0.78);
-    const panel = createPanel(this, width / 2, height / 2, 600, 440, 0x38bdf8);
-    const title = createText(this, width / 2, height / 2 - 124, 'PAUSED', {
-      fontSize: '56px',
+    const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x040712, 0.8);
+    const panel = createPanel(this, width / 2, height / 2, 640, 500, 0x38bdf8, 0x111a33, 0.96, 40);
+    const badge = createPillBadge(this, width / 2, height / 2 - 170, `SECTOR ${this.sector}`, 0x0f172a, 0x38bdf8, '#7dd3fc', '18px');
+    const title = createText(this, width / 2, height / 2 - 102, 'GAME PAUSED', {
+      fontSize: '50px',
       fontStyle: 'bold',
       color: '#f8fafc',
     }).setOrigin(0.5);
@@ -355,20 +392,20 @@ export class GameScene extends Phaser.Scene {
     const resumeBtn = createNeonButton(
       this,
       width / 2,
-      height / 2 + 8,
-      440,
-      96,
+      height / 2 + 12,
+      480,
+      104,
       'RESUME',
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '34px' },
+      { fill: 0x0ea5e9, fillBottom: 0x0369a1, stroke: 0x7dd3fc, fontSize: '34px', icon: 'icon-play' },
       () => this.toggleUserPause()
     );
 
     const quitBtn = createNeonButton(
       this,
       width / 2,
-      height / 2 + 128,
-      440,
-      84,
+      height / 2 + 144,
+      480,
+      90,
       'EXIT TO MENU',
       { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px' },
       () => {
@@ -376,7 +413,7 @@ export class GameScene extends Phaser.Scene {
       }
     );
 
-    container.add([dim, panel, title, resumeBtn.container, quitBtn.container]);
+    container.add([dim, panel, badge, title, resumeBtn.container, quitBtn.container]);
     this.pauseOverlay = container;
   }
 
@@ -562,6 +599,7 @@ export class GameScene extends Phaser.Scene {
 
     this.activeBoss = boss;
     this.bossNextShotAt = time + 1200;
+    this.bossLabel.setVisible(true);
     this.bossBarBg.setVisible(true);
     this.bossBarFill.setVisible(true);
     this.bossBarFill.width = 520;
@@ -734,6 +772,7 @@ export class GameScene extends Phaser.Scene {
 
     if (kind === 'boss') {
       this.activeBoss = null;
+      this.bossLabel.setVisible(false);
       this.bossBarBg.setVisible(false);
       this.bossBarFill.setVisible(false);
       this.handleSectorCleared();
@@ -751,7 +790,7 @@ export class GameScene extends Phaser.Scene {
 
     this.runCoins += val;
     this.score += val * 10;
-    this.hudCoins.setText(`+${this.runCoins} C`);
+    this.hudCoins.setText(`+${this.runCoins}`);
     this.hudScore.setText(`${this.score}`);
     soundEngine.playCoin();
   }
@@ -783,7 +822,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended || this.time.now < this.invulnUntil) return;
 
     this.hp -= 1;
-    this.hudHp.setText(this.formatHearts());
+    this.refreshShieldPips();
     this.invulnUntil = this.time.now + 1600;
     this.cameras.main.shake(180, 0.012);
     soundEngine.playDamage();
@@ -848,7 +887,7 @@ export class GameScene extends Phaser.Scene {
     this.revivedThisRun = true;
     this.ended = false;
     this.hp = this.maxHp;
-    this.hudHp.setText(this.formatHearts());
+    this.refreshShieldPips();
     this.invulnUntil = this.time.now + 2600;
 
     // Clear nearby enemy orbs & non-boss enemies for a clean second chance

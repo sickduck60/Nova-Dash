@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { soundEngine } from '../audio/soundEngine';
 
 const UI_FONT_FAMILY =
-  '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
+  '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
 const TEXT_RESOLUTION = 2;
 
 export function createText(
@@ -21,10 +21,14 @@ export function createText(
 
 export interface ButtonStyle {
   fill: number;
+  fillBottom?: number;
   stroke: number;
   textColor?: string;
   fontSize?: string;
   radius?: number;
+  icon?: string;
+  adBadge?: boolean;
+  subtitle?: string;
 }
 
 export interface NeonButtonHandle {
@@ -32,6 +36,13 @@ export interface NeonButtonHandle {
   label: Phaser.GameObjects.Text;
   setEnabled: (enabled: boolean) => void;
   setLabel: (text: string) => void;
+}
+
+function darkenColor(hex: number, factor = 0.68): number {
+  const r = Math.floor(((hex >> 16) & 0xff) * factor);
+  const g = Math.floor(((hex >> 8) & 0xff) * factor);
+  const b = Math.floor((hex & 0xff) * factor);
+  return (r << 16) | (g << 8) | b;
 }
 
 export function createNeonButton(
@@ -45,26 +56,88 @@ export function createNeonButton(
   onClick: () => void
 ): NeonButtonHandle {
   const radius = style.radius ?? 28;
+  const bottomFill = style.fillBottom ?? darkenColor(style.fill, 0.72);
   const container = scene.add.container(x, y);
 
   const bg = scene.add.graphics();
-  bg.fillStyle(style.fill, 0.95);
-  bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
-  bg.lineStyle(4, style.stroke, 1);
+  // Soft drop shadow
+  bg.fillStyle(0x020617, 0.55);
+  bg.fillRoundedRect(-width / 2, -height / 2 + 8, width, height, radius);
+  // Subtle outer glow
+  bg.lineStyle(10, style.stroke, 0.14);
   bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
+  // Gradient body
+  bg.fillGradientStyle(style.fill, style.fill, bottomFill, bottomFill, 0.98);
+  bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
+  // Crisp border
+  bg.lineStyle(3, style.stroke, 0.95);
+  bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
+  // Top specular highlight
+  bg.lineStyle(2, 0xffffff, 0.22);
+  bg.lineBetween(
+    -width / 2 + radius,
+    -height / 2 + 3,
+    width / 2 - radius,
+    -height / 2 + 3
+  );
 
-  const label = createText(scene, 0, 0, text, {
-    fontSize: style.fontSize ?? '34px',
+  const items: Phaser.GameObjects.GameObject[] = [bg];
+
+  let labelX = 0;
+  if (style.icon) {
+    const icon = scene.add
+      .image(-width / 2 + 48, 0, style.icon)
+      .setScale(0.75)
+      .setOrigin(0.5);
+    items.push(icon);
+    labelX = 14;
+  }
+
+  if (style.adBadge) {
+    const badgeW = 86;
+    const badgeH = 42;
+    const badgeX = -width / 2 + 64;
+    const badgeBg = scene.add.graphics();
+    badgeBg.fillStyle(0xffffff, 0.16);
+    badgeBg.fillRoundedRect(badgeX - badgeW / 2, -badgeH / 2, badgeW, badgeH, 12);
+    badgeBg.lineStyle(2, 0xffffff, 0.4);
+    badgeBg.strokeRoundedRect(badgeX - badgeW / 2, -badgeH / 2, badgeW, badgeH, 12);
+    const adIcon = scene.add.image(badgeX - 18, 0, 'icon-ad').setScale(0.5);
+    const adTxt = createText(scene, badgeX + 16, 0, 'AD', {
+      fontSize: '20px',
+      fontStyle: 'bold',
+      color: '#ffffff',
+    }).setOrigin(0.5);
+    items.push(badgeBg, adIcon, adTxt);
+    labelX = 36;
+  }
+
+  const labelY = style.subtitle ? -13 : 0;
+  const label = createText(scene, labelX, labelY, text, {
+    fontSize: style.fontSize ?? '32px',
     fontStyle: 'bold',
     color: style.textColor ?? '#ffffff',
     align: 'center',
   }).setOrigin(0.5);
+  items.push(label);
+
+  if (style.subtitle) {
+    const sub = createText(scene, labelX, 20, style.subtitle, {
+      fontSize: '20px',
+      color: '#e2e8f0',
+      align: 'center',
+    })
+      .setAlpha(0.82)
+      .setOrigin(0.5);
+    items.push(sub);
+  }
 
   const hitZone = scene.add
     .zone(0, 0, width, height)
     .setInteractive({ useHandCursor: true });
+  items.push(hitZone);
 
-  container.add([bg, label, hitZone]);
+  container.add(items);
 
   let enabled = true;
   let pressedPointerId: number | null = null;
@@ -73,7 +146,7 @@ export function createNeonButton(
     if (!enabled || pointer.wasTouch) return;
     scene.tweens.add({
       targets: container,
-      scale: 1.03,
+      scale: 1.025,
       duration: 90,
       ease: 'Quad.easeOut',
     });
@@ -115,7 +188,7 @@ export function createNeonButton(
     label,
     setEnabled(next: boolean) {
       enabled = next;
-      container.setAlpha(next ? 1 : 0.45);
+      container.setAlpha(next ? 1 : 0.42);
       if (next) {
         hitZone.setInteractive({ useHandCursor: true });
       } else {
@@ -135,15 +208,89 @@ export function createPanel(
   width: number,
   height: number,
   strokeColor = 0x38bdf8,
-  fillColor = 0x0f172a,
-  fillAlpha = 0.92
+  fillColor = 0x111a33,
+  fillAlpha = 0.9,
+  radius = 36
 ): Phaser.GameObjects.Graphics {
   const g = scene.add.graphics();
-  g.fillStyle(fillColor, fillAlpha);
-  g.fillRoundedRect(x - width / 2, y - height / 2, width, height, 36);
-  g.lineStyle(4, strokeColor, 0.75);
-  g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, 36);
+  const bottomColor = darkenColor(fillColor, 0.72);
+  // Drop shadow
+  g.fillStyle(0x020617, 0.55);
+  g.fillRoundedRect(x - width / 2, y - height / 2 + 12, width, height, radius);
+  // Subtle ambient rim
+  g.lineStyle(10, strokeColor, 0.1);
+  g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+  // Glass gradient fill
+  g.fillGradientStyle(fillColor, fillColor, bottomColor, bottomColor, fillAlpha);
+  g.fillRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+  // Crisp border
+  g.lineStyle(2.5, strokeColor, 0.65);
+  g.strokeRoundedRect(x - width / 2, y - height / 2, width, height, radius);
+  // Specular top sheen
+  g.lineStyle(2, 0xffffff, 0.14);
+  g.lineBetween(
+    x - width / 2 + radius,
+    y - height / 2 + 3,
+    x + width / 2 - radius,
+    y - height / 2 + 3
+  );
   return g;
+}
+
+export function createPillBadge(
+  scene: Phaser.Scene,
+  x: number,
+  y: number,
+  text: string,
+  fillColor: number,
+  strokeColor: number,
+  textColor = '#f8fafc',
+  fontSize = '20px'
+): Phaser.GameObjects.Container {
+  const container = scene.add.container(x, y);
+  const label = createText(scene, 0, 0, text, {
+    fontSize,
+    fontStyle: 'bold',
+    color: textColor,
+    letterSpacing: 2,
+  }).setOrigin(0.5);
+
+  const w = Math.max(120, label.width + 44);
+  const h = 44;
+  const g = scene.add.graphics();
+  g.fillStyle(fillColor, 0.9);
+  g.fillRoundedRect(-w / 2, -h / 2, w, h, 22);
+  g.lineStyle(2, strokeColor, 0.8);
+  g.strokeRoundedRect(-w / 2, -h / 2, w, h, 22);
+
+  container.add([g, label]);
+  return container;
+}
+
+export function createSpaceBackdrop(scene: Phaser.Scene): void {
+  const { width, height } = scene.scale;
+  const bg = scene.add.graphics().setDepth(-20);
+
+  // Deep vertical space gradient
+  bg.fillGradientStyle(0x060a18, 0x091128, 0x050814, 0x0a132c, 1);
+  bg.fillRect(0, 0, width, height);
+
+  // Soft nebula glow blobs
+  bg.fillStyle(0x0ea5e9, 0.08);
+  bg.fillCircle(width * 0.82, height * 0.18, 340);
+  bg.fillStyle(0x7c3aed, 0.08);
+  bg.fillCircle(width * 0.15, height * 0.56, 380);
+  bg.fillStyle(0x0284c7, 0.06);
+  bg.fillCircle(width * 0.72, height * 0.86, 320);
+
+  // Subtle sci-fi grid lines
+  bg.lineStyle(1, 0x1e293b, 0.35);
+  for (let gx = 90; gx < width; gx += 150) {
+    bg.lineBetween(gx, 0, gx, height);
+  }
+  for (let gy = 100; gy < height; gy += 160) {
+    bg.lineBetween(0, gy, width, gy);
+  }
 }
 
 export function createStarfield(scene: Phaser.Scene, count = 55): Phaser.GameObjects.Image[] {

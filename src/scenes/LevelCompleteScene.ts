@@ -5,6 +5,8 @@ import { soundEngine } from '../audio/soundEngine';
 import {
   createNeonButton,
   createPanel,
+  createPillBadge,
+  createSpaceBackdrop,
   createStarfield,
   createText,
   updateStarfield,
@@ -41,41 +43,53 @@ export class LevelCompleteScene extends Phaser.Scene {
 
   public create(): void {
     const { width, height } = this.scale;
+    createSpaceBackdrop(this);
     this.stars = createStarfield(this, 50);
 
-    createPanel(this, width / 2, height / 2, 740, 980, 0x22c55e, 0x0f172a, 0.94);
+    createPanel(this, width / 2, height / 2, 760, 1020, 0x22c55e, 0x111a33, 0.94, 40);
 
-    createText(this, width / 2, 400, `SECTOR ${this.sector} CLEARED!`, {
-      fontSize: '54px',
-      fontStyle: 'bold',
-      color: '#4ade80',
-    }).setOrigin(0.5);
+    createPillBadge(this, width / 2, 360, 'MISSION COMPLETE', 0x14532d, 0x4ade80, '#86efac', '20px');
 
-    createText(this, width / 2, 492, `SCORE: ${this.score}`, {
-      fontSize: '40px',
+    createText(this, width / 2, 438, `SECTOR ${this.sector} CLEARED`, {
+      fontSize: '52px',
       fontStyle: 'bold',
       color: '#f8fafc',
     }).setOrigin(0.5);
 
-    const coinsLabel = createText(
-      this,
-      width / 2,
-      572,
-      `COINS EARNED: +${this.coinsEarned}`,
-      {
-        fontSize: '36px',
-        fontStyle: 'bold',
-        color: '#facc15',
-      }
-    ).setOrigin(0.5);
+    // 2-Column Stat Cards
+    createPanel(this, width / 2 - 165, 575, 300, 150, 0x38bdf8, 0x0f172a, 0.95, 26);
+    createText(this, width / 2 - 165, 540, 'SCORE', {
+      fontSize: '20px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+      letterSpacing: 2,
+    }).setOrigin(0.5);
+    createText(this, width / 2 - 165, 594, `${this.score}`, {
+      fontSize: '42px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0.5);
+
+    createPanel(this, width / 2 + 165, 575, 300, 150, 0xfacc15, 0x0f172a, 0.95, 26);
+    createText(this, width / 2 + 165, 540, 'COINS', {
+      fontSize: '20px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+      letterSpacing: 2,
+    }).setOrigin(0.5);
+    const coinsLabel = createText(this, width / 2 + 165, 594, `+${this.coinsEarned}`, {
+      fontSize: '42px',
+      fontStyle: 'bold',
+      color: '#facc15',
+    }).setOrigin(0.5);
 
     const statusText = createText(
       this,
       width / 2,
-      652,
-      'Natural Break: Claim bonus or continue',
+      690,
+      'Optional perk or proceed straight to the next sector',
       {
-        fontSize: '24px',
+        fontSize: '22px',
         color: '#94a3b8',
         align: 'center',
       }
@@ -85,11 +99,19 @@ export class LevelCompleteScene extends Phaser.Scene {
     const doubleBtn = createNeonButton(
       this,
       width / 2,
-      784,
-      620,
-      108,
-      `WATCH AD: 2X COINS (+${this.coinsEarned})`,
-      { fill: 0x7c3aed, stroke: 0xd8b4fe, fontSize: '30px' },
+      800,
+      640,
+      118,
+      `DOUBLE COINS (+${this.coinsEarned})`,
+      {
+        fill: 0x7c3aed,
+        fillBottom: 0x5b21b6,
+        stroke: 0xd8b4fe,
+        fontSize: '30px',
+        radius: 30,
+        adBadge: true,
+        subtitle: 'Optional video reward',
+      },
       async () => {
         if (this.busy || this.doubled || this.coinsEarned <= 0) return;
         this.busy = true;
@@ -108,7 +130,7 @@ export class LevelCompleteScene extends Phaser.Scene {
           saveManager.get().coins += this.coinsEarned;
           await saveManager.persist();
           soundEngine.playRewardEarned();
-          coinsLabel.setText(`COINS EARNED: +${this.coinsEarned * 2} (2X!)`);
+          coinsLabel.setText(`+${this.coinsEarned * 2}`);
           doubleBtn.setLabel('2X BONUS CLAIMED');
           statusText.setText('Bonus coins added! Ready for next sector.');
         } else {
@@ -127,11 +149,18 @@ export class LevelCompleteScene extends Phaser.Scene {
     const nextBtn = createNeonButton(
       this,
       width / 2,
-      936,
-      620,
-      112,
+      952,
+      640,
+      118,
       `NEXT SECTOR (${this.sector + 1})`,
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '36px' },
+      {
+        fill: 0x0ea5e9,
+        fillBottom: 0x0369a1,
+        stroke: 0x7dd3fc,
+        fontSize: '34px',
+        radius: 30,
+        icon: 'icon-play',
+      },
       async () => {
         if (this.busy) return;
         this.busy = true;
@@ -150,12 +179,12 @@ export class LevelCompleteScene extends Phaser.Scene {
 
     createNeonButton(
       this,
-      width / 2 - 160,
-      1084,
-      292,
-      88,
+      width / 2 - 165,
+      1104,
+      305,
+      92,
       'HANGAR',
-      { fill: 0x1e293b, stroke: 0xa855f7, fontSize: '28px' },
+      { fill: 0x1e293b, stroke: 0xa855f7, fontSize: '28px', radius: 26 },
       () => {
         if (this.busy) return;
         this.scene.start('HangarScene');
@@ -164,12 +193,12 @@ export class LevelCompleteScene extends Phaser.Scene {
 
     createNeonButton(
       this,
-      width / 2 + 160,
-      1084,
-      292,
-      88,
+      width / 2 + 165,
+      1104,
+      305,
+      92,
       'MAIN MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px' },
+      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px', radius: 26 },
       () => {
         if (this.busy) return;
         this.scene.start('MenuScene');

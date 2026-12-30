@@ -131,4 +131,133 @@ export function generateGameTextures(scene: Phaser.Scene): void {
   orb.fillCircle(14, 14, 8);
   orb.generateTexture('enemy-orb', 28, 28);
   orb.destroy();
+
+  // --- Crisp Vector UI Icons (48x48) ---
+  // Play / Launch icon
+  const playIcon = scene.make.graphics({ x: 0, y: 0 });
+  playIcon.fillStyle(0xffffff, 1);
+  playIcon.fillTriangle(14, 10, 38, 24, 14, 38);
+  playIcon.generateTexture('icon-play', 48, 48);
+  playIcon.destroy();
+
+  // Video Ad icon (rounded play badge)
+  const adIcon = scene.make.graphics({ x: 0, y: 0 });
+  adIcon.lineStyle(3.5, 0xffffff, 1);
+  adIcon.strokeRoundedRect(6, 10, 36, 28, 8);
+  adIcon.fillStyle(0xffffff, 1);
+  adIcon.fillTriangle(20, 17, 31, 24, 20, 31);
+  adIcon.generateTexture('icon-ad', 48, 48);
+  adIcon.destroy();
+
+  // Shield icon
+  const shieldIcon = scene.make.graphics({ x: 0, y: 0 });
+  shieldIcon.fillStyle(0x38bdf8, 1);
+  shieldIcon.fillPoints(
+    [
+      new Phaser.Geom.Point(24, 6),
+      new Phaser.Geom.Point(40, 13),
+      new Phaser.Geom.Point(37, 30),
+      new Phaser.Geom.Point(24, 42),
+      new Phaser.Geom.Point(11, 30),
+      new Phaser.Geom.Point(8, 13),
+    ],
+    true
+  );
+  shieldIcon.fillStyle(0xe0f2fe, 0.45);
+  shieldIcon.fillTriangle(24, 10, 35, 16, 24, 37);
+  shieldIcon.generateTexture('icon-shield', 48, 48);
+  shieldIcon.destroy();
+
+  // Trophy / Best score icon
+  const trophyIcon = scene.make.graphics({ x: 0, y: 0 });
+  trophyIcon.fillStyle(0xfacc15, 1);
+  trophyIcon.fillRoundedRect(13, 8, 22, 18, 6);
+  trophyIcon.fillRect(21, 26, 6, 8);
+  trophyIcon.fillRoundedRect(15, 34, 18, 6, 3);
+  trophyIcon.lineStyle(3, 0xfacc15, 1);
+  trophyIcon.strokeCircle(11, 16, 5);
+  trophyIcon.strokeCircle(37, 16, 5);
+  trophyIcon.generateTexture('icon-trophy', 48, 48);
+  trophyIcon.destroy();
+
+  // Bolt / Fire rate icon
+  const boltIcon = scene.make.graphics({ x: 0, y: 0 });
+  boltIcon.fillStyle(0x38bdf8, 1);
+  boltIcon.fillPoints(
+    [
+      new Phaser.Geom.Point(27, 6),
+      new Phaser.Geom.Point(12, 26),
+      new Phaser.Geom.Point(23, 26),
+      new Phaser.Geom.Point(20, 42),
+      new Phaser.Geom.Point(36, 21),
+      new Phaser.Geom.Point(25, 21),
+    ],
+    true
+  );
+  boltIcon.generateTexture('icon-bolt', 48, 48);
+  boltIcon.destroy();
+
+  // Magnet icon
+  const magnetIcon = scene.make.graphics({ x: 0, y: 0 });
+  magnetIcon.lineStyle(7, 0xf472b6, 1);
+  magnetIcon.beginPath();
+  magnetIcon.arc(24, 22, 13, Math.PI, 0, false);
+  magnetIcon.strokePath();
+  magnetIcon.fillStyle(0xf472b6, 1);
+  magnetIcon.fillRect(7.5, 22, 7, 12);
+  magnetIcon.fillRect(33.5, 22, 7, 12);
+  magnetIcon.fillStyle(0xe2e8f0, 1);
+  magnetIcon.fillRect(7.5, 32, 7, 6);
+  magnetIcon.fillRect(33.5, 32, 7, 6);
+  magnetIcon.generateTexture('icon-magnet', 48, 48);
+  magnetIcon.destroy();
+
+  // Multi-barrel icon
+  const barrelIcon = scene.make.graphics({ x: 0, y: 0 });
+  barrelIcon.fillStyle(0xa855f7, 1);
+  barrelIcon.fillRoundedRect(10, 14, 7, 24, 3);
+  barrelIcon.fillRoundedRect(20.5, 8, 7, 30, 3);
+  barrelIcon.fillRoundedRect(31, 14, 7, 24, 3);
+  barrelIcon.fillStyle(0xf0abfc, 1);
+  barrelIcon.fillCircle(13.5, 11, 3);
+  barrelIcon.fillCircle(24, 5, 3);
+  barrelIcon.fillCircle(34.5, 11, 3);
+  barrelIcon.generateTexture('icon-barrel', 48, 48);
+  barrelIcon.destroy();
+
+  // Speaker On icon
+  const soundOn = scene.make.graphics({ x: 0, y: 0 });
+  soundOn.fillStyle(0xe2e8f0, 1);
+  soundOn.fillRect(9, 18, 8, 12);
+  soundOn.fillTriangle(15, 18, 27, 10, 27, 38);
+  soundOn.fillTriangle(15, 30, 15, 18, 27, 38);
+  soundOn.lineStyle(3.5, 0x38bdf8, 1);
+  soundOn.beginPath();
+  soundOn.arc(27, 24, 7, -0.75, 0.75, false);
+  soundOn.strokePath();
+  soundOn.beginPath();
+  soundOn.arc(27, 24, 13, -0.75, 0.75, false);
+  soundOn.strokePath();
+  soundOn.generateTexture('icon-sound-on', 48, 48);
+  soundOn.destroy();
+
+  // Speaker Off icon
+  const soundOff = scene.make.graphics({ x: 0, y: 0 });
+  soundOff.fillStyle(0x94a3b8, 1);
+  soundOff.fillRect(9, 18, 8, 12);
+  soundOff.fillTriangle(15, 18, 27, 10, 27, 38);
+  soundOff.fillTriangle(15, 30, 15, 18, 27, 38);
+  soundOff.lineStyle(3.5, 0xf87171, 1);
+  soundOff.lineBetween(31, 17, 41, 31);
+  soundOff.lineBetween(41, 17, 31, 31);
+  soundOff.generateTexture('icon-sound-off', 48, 48);
+  soundOff.destroy();
+
+  // Pause icon
+  const pauseIcon = scene.make.graphics({ x: 0, y: 0 });
+  pauseIcon.fillStyle(0xe2e8f0, 1);
+  pauseIcon.fillRoundedRect(13, 11, 8, 26, 3);
+  pauseIcon.fillRoundedRect(27, 11, 8, 26, 3);
+  pauseIcon.generateTexture('icon-pause', 48, 48);
+  pauseIcon.destroy();
 }

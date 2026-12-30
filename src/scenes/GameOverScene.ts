@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
-import { createNeonButton, createPanel, createText } from '../ui/uiHelpers';
+import { createNeonButton, createPanel, createPillBadge, createText } from '../ui/uiHelpers';
 
 export interface GameOverData {
   sector: number;
@@ -34,23 +34,40 @@ export class GameOverScene extends Phaser.Scene {
   public create(): void {
     const { width, height } = this.scale;
 
-    this.add.rectangle(width / 2, height / 2, width, height, 0x050814, 0.78);
-    createPanel(this, width / 2, height / 2, 732, 940, 0xf43f5e, 0x0f172a, 0.96);
+    this.add.rectangle(width / 2, height / 2, width, height, 0x040712, 0.8);
+    createPanel(this, width / 2, height / 2, 756, 980, 0xf43f5e, 0x111a33, 0.96, 40);
 
-    createText(this, width / 2, 410, 'SHIELD DEPLETED', {
-      fontSize: '56px',
-      fontStyle: 'bold',
-      color: '#fb7185',
-    }).setOrigin(0.5);
+    createPillBadge(this, width / 2, 376, `SECTOR ${this.sector}`, 0x4c0519, 0xfb7185, '#fda4af', '20px');
 
-    createText(this, width / 2, 496, `SECTOR ${this.sector}  •  SCORE ${this.score}`, {
-      fontSize: '34px',
+    createText(this, width / 2, 452, 'SHIELD DEPLETED', {
+      fontSize: '54px',
       fontStyle: 'bold',
       color: '#f8fafc',
     }).setOrigin(0.5);
 
-    createText(this, width / 2, 556, `COINS THIS RUN: +${this.coinsEarned}`, {
-      fontSize: '30px',
+    // 2-Column Run Summary
+    createPanel(this, width / 2 - 165, 578, 300, 144, 0x38bdf8, 0x0f172a, 0.95, 26);
+    createText(this, width / 2 - 165, 544, 'SCORE', {
+      fontSize: '19px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+      letterSpacing: 2,
+    }).setOrigin(0.5);
+    createText(this, width / 2 - 165, 598, `${this.score}`, {
+      fontSize: '40px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+    }).setOrigin(0.5);
+
+    createPanel(this, width / 2 + 165, 578, 300, 144, 0xfacc15, 0x0f172a, 0.95, 26);
+    createText(this, width / 2 + 165, 544, 'COINS', {
+      fontSize: '19px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+      letterSpacing: 2,
+    }).setOrigin(0.5);
+    createText(this, width / 2 + 165, 598, `+${this.coinsEarned}`, {
+      fontSize: '40px',
       fontStyle: 'bold',
       color: '#facc15',
     }).setOrigin(0.5);
@@ -58,16 +75,16 @@ export class GameOverScene extends Phaser.Scene {
     const statusText = createText(
       this,
       width / 2,
-      632,
-      'Choose to revive or continue without ads',
+      686,
+      'Revive with a video or jump right back in',
       {
-        fontSize: '24px',
+        fontSize: '22px',
         color: '#94a3b8',
         align: 'center',
       }
     ).setOrigin(0.5);
 
-    let nextY = 752;
+    let nextY = 794;
 
     // Strictly Opt-In Rewarded Ad: Second Chance Revive (1 per run)
     if (this.canRevive) {
@@ -75,10 +92,18 @@ export class GameOverScene extends Phaser.Scene {
         this,
         width / 2,
         nextY,
-        616,
-        108,
-        'WATCH AD: REVIVE + FULL SHIELD',
-        { fill: 0x16a34a, stroke: 0x86efac, fontSize: '30px' },
+        636,
+        118,
+        'REVIVE + FULL SHIELD',
+        {
+          fill: 0x16a34a,
+          fillBottom: 0x15803d,
+          stroke: 0x86efac,
+          fontSize: '30px',
+          radius: 30,
+          adBadge: true,
+          subtitle: 'Second chance • Continue right here',
+        },
         async () => {
           if (this.busy) return;
           this.busy = true;
@@ -102,7 +127,7 @@ export class GameOverScene extends Phaser.Scene {
           }
         }
       );
-      nextY += 140;
+      nextY += 144;
     }
 
     // Always provide a clear way to keep playing without watching a rewarded ad
@@ -110,10 +135,17 @@ export class GameOverScene extends Phaser.Scene {
       this,
       width / 2,
       nextY,
-      616,
-      108,
+      636,
+      114,
       'PLAY AGAIN',
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '36px' },
+      {
+        fill: 0x0ea5e9,
+        fillBottom: 0x0369a1,
+        stroke: 0x7dd3fc,
+        fontSize: '34px',
+        radius: 30,
+        icon: 'icon-play',
+      },
       async () => {
         if (this.busy) return;
         this.busy = true;
@@ -135,11 +167,11 @@ export class GameOverScene extends Phaser.Scene {
     createNeonButton(
       this,
       width / 2,
-      nextY + 132,
-      480,
-      88,
+      nextY + 138,
+      460,
+      90,
       'MAIN MENU',
-      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '30px' },
+      { fill: 0x1e293b, stroke: 0x64748b, fontSize: '28px', radius: 26 },
       async () => {
         if (this.busy) return;
         this.busy = true;

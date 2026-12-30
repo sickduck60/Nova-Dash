@@ -5,6 +5,8 @@ import { soundEngine } from '../audio/soundEngine';
 import {
   createNeonButton,
   createPanel,
+  createPillBadge,
+  createSpaceBackdrop,
   createStarfield,
   createText,
   updateStarfield,
@@ -21,80 +23,83 @@ export class MenuScene extends Phaser.Scene {
     const { width, height } = this.scale;
     const save = saveManager.get();
 
-    this.stars = createStarfield(this, 60);
+    createSpaceBackdrop(this);
+    this.stars = createStarfield(this, 65);
 
-    // Floating preview ship
-    const ship = this.add.image(width / 2, 470, 'player-ship').setScale(1.6);
+    // Top-right compact sound toggle pill
+    this.createSoundPill(width - 68, 72);
+
+    // Hero title + pill subtitle
+    createPillBadge(this, width / 2, 148, 'ARCADE SECTOR RUNNER', 0x0f172a, 0x38bdf8, '#7dd3fc', '18px');
+
+    createText(this, width / 2, 232, 'NOVA DASH', {
+      fontSize: '94px',
+      fontStyle: 'bold',
+      color: '#f8fafc',
+      stroke: '#0284c7',
+      strokeThickness: 8,
+    }).setOrigin(0.5);
+
+    // Orbital ring + live thruster particles + floating ship preview
+    const ringOuter = this.add.circle(width / 2, 475, 134, 0x0ea5e9, 0.06).setStrokeStyle(2, 0x38bdf8, 0.25);
+    const ringInner = this.add.circle(width / 2, 475, 92, 0x7c3aed, 0.07).setStrokeStyle(2, 0xa855f7, 0.22);
+    this.tweens.add({
+      targets: [ringOuter, ringInner],
+      scale: 1.06,
+      duration: 1800,
+      yoyo: true,
+      repeat: -1,
+      ease: 'Sine.easeInOut',
+    });
+
+    const ship = this.add.image(width / 2, 468, 'player-ship').setScale(1.65);
+    const thruster = this.add.particles(0, 0, 'particle-spark', {
+      speedY: { min: 130, max: 240 },
+      speedX: { min: -35, max: 35 },
+      scale: { start: 0.75, end: 0 },
+      alpha: { start: 0.85, end: 0 },
+      lifespan: 420,
+      frequency: 45,
+      tint: [0x38bdf8, 0xfacc15],
+      follow: ship,
+      followOffset: { x: 0, y: 66 },
+    });
+    thruster.setDepth(ship.depth - 1);
+
     this.tweens.add({
       targets: ship,
-      y: 444,
+      y: 446,
       duration: 1400,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
 
-    // Title
-    createText(this, width / 2, 216, 'NOVA DASH', {
-      fontSize: '88px',
-      fontStyle: 'bold',
-      color: '#f8fafc',
-      stroke: '#0ea5e9',
-      strokeThickness: 8,
-    }).setOrigin(0.5);
+    // 3 Glassmorphic Stat Tiles
+    const tileY = 735;
+    const tileW = 244;
+    const tileH = 166;
+    this.createStatTile(width / 2 - 266, tileY, tileW, tileH, 'icon-trophy', 'BEST', `${save.highScore}`, '#f8fafc', 0xfacc15);
+    this.createStatTile(width / 2, tileY, tileW, tileH, 'icon-shield', 'SECTOR', `${save.highestSector}`, '#38bdf8', 0x38bdf8);
+    this.createStatTile(width / 2 + 266, tileY, tileW, tileH, 'coin', 'COINS', `${save.coins}`, '#facc15', 0xfacc15);
 
-    createText(this, width / 2, 296, 'ARCADE SECTOR RUNNER', {
-      fontSize: '26px',
-      fontStyle: 'bold',
-      color: '#7dd3fc',
-      letterSpacing: 6,
-    }).setOrigin(0.5);
-
-    // Stats card
-    createPanel(this, width / 2, 690, 720, 200, 0x38bdf8, 0x0f172a, 0.88);
-
-    createText(this, width / 2 - 230, 652, 'BEST SCORE', {
-      fontSize: '22px',
-      fontStyle: 'bold',
-      color: '#94a3b8',
-    }).setOrigin(0.5);
-    createText(this, width / 2 - 230, 708, `${save.highScore}`, {
-      fontSize: '44px',
-      fontStyle: 'bold',
-      color: '#f8fafc',
-    }).setOrigin(0.5);
-
-    createText(this, width / 2, 652, 'SECTOR', {
-      fontSize: '22px',
-      fontStyle: 'bold',
-      color: '#94a3b8',
-    }).setOrigin(0.5);
-    createText(this, width / 2, 708, `${save.highestSector}`, {
-      fontSize: '44px',
-      fontStyle: 'bold',
-      color: '#38bdf8',
-    }).setOrigin(0.5);
-
-    createText(this, width / 2 + 230, 652, 'STAR COINS', {
-      fontSize: '22px',
-      fontStyle: 'bold',
-      color: '#94a3b8',
-    }).setOrigin(0.5);
-    createText(this, width / 2 + 230, 708, `${save.coins}`, {
-      fontSize: '44px',
-      fontStyle: 'bold',
-      color: '#facc15',
-    }).setOrigin(0.5);
-
-    // Primary Launch Button
+    // Primary Launch CTA
     createNeonButton(
       this,
       width / 2,
-      910,
-      600,
-      116,
+      942,
+      680,
+      128,
       `LAUNCH SECTOR ${save.highestSector}`,
-      { fill: 0x0284c7, stroke: 0x7dd3fc, fontSize: '40px' },
+      {
+        fill: 0x0ea5e9,
+        fillBottom: 0x0369a1,
+        stroke: 0x7dd3fc,
+        fontSize: '38px',
+        radius: 34,
+        icon: 'icon-play',
+        subtitle: 'Tap to deploy • Auto-fire active',
+      },
       () => {
         this.scene.start('GameScene', {
           sector: save.highestSector,
@@ -104,35 +109,31 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
-    // Hangar & Upgrades
+    // Hangar & Upgrades Card Button
+    const upgradeTotal =
+      save.upgrades.hull +
+      save.upgrades.fireRate +
+      save.upgrades.magnet +
+      save.upgrades.spread;
+
     createNeonButton(
       this,
       width / 2,
-      1056,
-      600,
-      100,
+      1108,
+      680,
+      114,
       'SHIP HANGAR & PERKS',
-      { fill: 0x1e293b, stroke: 0xa855f7, fontSize: '32px' },
+      {
+        fill: 0x1e1b4b,
+        fillBottom: 0x0f172a,
+        stroke: 0xa855f7,
+        fontSize: '32px',
+        radius: 30,
+        icon: 'icon-bolt',
+        subtitle: `${upgradeTotal}/15 Upgrades Installed • +100 Coin Drop`,
+      },
       () => {
         this.scene.start('HangarScene');
-      }
-    );
-
-    // Mute Toggle
-    const muteBtn = createNeonButton(
-      this,
-      width / 2,
-      1192,
-      400,
-      84,
-      save.mutedByUser ? 'SOUND: OFF' : 'SOUND: ON',
-      { fill: 0x0f172a, stroke: 0x475569, fontSize: '28px' },
-      () => {
-        const nextMuted = !saveManager.get().mutedByUser;
-        saveManager.get().mutedByUser = nextMuted;
-        soundEngine.setUserMuted(nextMuted);
-        muteBtn.setLabel(nextMuted ? 'SOUND: OFF' : 'SOUND: ON');
-        void saveManager.persist();
       }
     );
 
@@ -140,28 +141,95 @@ export class MenuScene extends Phaser.Scene {
     createText(
       this,
       width / 2,
-      1336,
-      'Touch & drag anywhere (or WASD / Arrows) • Auto-fire enabled',
+      1262,
+      'Touch & drag anywhere (or WASD / Arrows) to steer',
       {
-        fontSize: '24px',
+        fontSize: '23px',
         color: '#94a3b8',
         align: 'center',
       }
     ).setOrigin(0.5);
 
-    // Playables SDK Status footer
+    // Compact SDK status pill
     const envLabel = ytPlayables.isInPlayablesEnv()
-      ? 'YouTube Playables SDK Active (Pre-roll • Interstitial • Rewarded)'
-      : 'Local Test Mode (Simulated Interstitial & Rewarded Ads)';
-
-    createText(this, width / 2, height - 56, envLabel, {
-      fontSize: '22px',
-      color: '#64748b',
-      align: 'center',
-    }).setOrigin(0.5);
+      ? 'YOUTUBE PLAYABLES SDK READY'
+      : 'LOCAL PLAYABLES AD SIMULATOR';
+    createPillBadge(
+      this,
+      width / 2,
+      height - 64,
+      envLabel,
+      0x0f172a,
+      0x334155,
+      '#64748b',
+      '17px'
+    );
 
     // Signal gameReady ONLY once interactive menu is rendered
     ytPlayables.signalGameReady();
+  }
+
+  private createStatTile(
+    x: number,
+    y: number,
+    w: number,
+    h: number,
+    iconKey: string,
+    label: string,
+    value: string,
+    valueColor: string,
+    accent: number
+  ): void {
+    createPanel(this, x, y, w, h, accent, 0x111a33, 0.9, 28);
+    this.add.image(x, y - 42, iconKey).setScale(iconKey === 'coin' ? 0.85 : 0.72);
+    createText(this, x, y + 2, label, {
+      fontSize: '19px',
+      fontStyle: 'bold',
+      color: '#94a3b8',
+      letterSpacing: 2,
+    }).setOrigin(0.5);
+    createText(this, x, y + 44, value, {
+      fontSize: '36px',
+      fontStyle: 'bold',
+      color: valueColor,
+    }).setOrigin(0.5);
+  }
+
+  private createSoundPill(x: number, y: number): void {
+    const save = saveManager.get();
+    const bg = this.add
+      .circle(x, y, 40, 0x111a33, 0.92)
+      .setStrokeStyle(2.5, 0x38bdf8, 0.65);
+    const icon = this.add
+      .image(x, y, save.mutedByUser ? 'icon-sound-off' : 'icon-sound-on')
+      .setScale(0.76);
+    const zone = this.add.zone(x, y, 96, 96).setInteractive({ useHandCursor: true });
+
+    let pressedId: number | null = null;
+    zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
+      pressedId = pointer.id;
+      bg.setScale(0.92);
+      icon.setScale(0.7);
+    });
+    zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const matched = pressedId === pointer.id;
+      pressedId = null;
+      bg.setScale(1);
+      icon.setScale(0.76);
+      if (!matched) return;
+      soundEngine.unlock();
+      const nextMuted = !saveManager.get().mutedByUser;
+      saveManager.get().mutedByUser = nextMuted;
+      soundEngine.setUserMuted(nextMuted);
+      icon.setTexture(nextMuted ? 'icon-sound-off' : 'icon-sound-on');
+      if (!nextMuted) soundEngine.playClick();
+      void saveManager.persist();
+    });
+    zone.on('pointerout', () => {
+      pressedId = null;
+      bg.setScale(1);
+      icon.setScale(0.76);
+    });
   }
 
   public update(_time: number, delta: number): void {
