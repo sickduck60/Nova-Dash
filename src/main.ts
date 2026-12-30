@@ -18,6 +18,9 @@ const config: Phaser.Types.Core.GameConfig = {
     roundPixels: false,
     powerPreference: 'high-performance',
   },
+  input: {
+    activePointers: 2,
+  },
   scale: {
     mode: Phaser.Scale.FIT,
     autoCenter: Phaser.Scale.CENTER_BOTH,

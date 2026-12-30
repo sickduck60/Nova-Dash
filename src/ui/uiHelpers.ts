@@ -67,9 +67,10 @@ export function createNeonButton(
   container.add([bg, label, hitZone]);
 
   let enabled = true;
+  let pressedPointerId: number | null = null;
 
-  hitZone.on('pointerover', () => {
-    if (!enabled) return;
+  hitZone.on('pointerover', (pointer: Phaser.Input.Pointer) => {
+    if (!enabled || pointer.wasTouch) return;
     scene.tweens.add({
       targets: container,
       scale: 1.03,
@@ -79,6 +80,7 @@ export function createNeonButton(
   });
 
   hitZone.on('pointerout', () => {
+    pressedPointerId = null;
     scene.tweens.add({
       targets: container,
       scale: 1,
@@ -87,17 +89,25 @@ export function createNeonButton(
     });
   });
 
-  hitZone.on('pointerdown', () => {
+  hitZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
     if (!enabled) return;
+    pressedPointerId = pointer.id;
     container.setScale(0.96);
   });
 
-  hitZone.on('pointerup', () => {
-    if (!enabled) return;
+  hitZone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+    const matchedPress = pressedPointerId === pointer.id;
+    pressedPointerId = null;
     container.setScale(1);
+    if (!enabled || !matchedPress) return;
     soundEngine.unlock();
     soundEngine.playClick();
     onClick();
+  });
+
+  hitZone.on('pointerupoutside', () => {
+    pressedPointerId = null;
+    container.setScale(1);
   });
 
   return {

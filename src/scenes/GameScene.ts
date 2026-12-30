@@ -56,6 +56,8 @@ export class GameScene extends Phaser.Scene {
   private comboCount = 0;
   private comboResetAt = 0;
 
+  private activePointerId: number | null = null;
+  private lastPointerPos: { x: number; y: number } | null = null;
   private pointerTarget: { x: number; y: number } | null = null;
   private userPaused = false;
   private systemPaused = false;
@@ -90,6 +92,8 @@ export class GameScene extends Phaser.Scene {
     this.bossNextShotAt = 0;
     this.comboCount = 0;
     this.comboResetAt = 0;
+    this.activePointerId = null;
+    this.lastPointerPos = null;
     this.pointerTarget = null;
     this.userPaused = false;
     this.systemPaused = ytPlayables.isPaused();
@@ -129,25 +133,44 @@ export class GameScene extends Phaser.Scene {
       };
     }
 
-    // Touch / Mouse steering
+    // Touch / Mouse 1:1 relative drag steering (tracks active pointer for multi-touch safety)
     this.input.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       soundEngine.unlock();
       if (this.isEffectivelyPaused()) return;
-      if (pointer.y > 150) {
-        this.pointerTarget = { x: pointer.x, y: Math.max(220, pointer.y - 90) };
+      if (this.activePointerId === null && pointer.y > 140) {
+        this.activePointerId = pointer.id;
+        this.lastPointerPos = { x: pointer.x, y: pointer.y };
+        this.pointerTarget = { x: this.player.x, y: this.player.y };
       }
     });
 
     this.input.on('pointermove', (pointer: Phaser.Input.Pointer) => {
-      if (!pointer.isDown || this.isEffectivelyPaused()) return;
-      if (pointer.y > 150) {
-        this.pointerTarget = { x: pointer.x, y: Math.max(220, pointer.y - 90) };
+      if (
+        pointer.id !== this.activePointerId ||
+        !pointer.isDown ||
+        this.isEffectivelyPaused() ||
+        !this.lastPointerPos ||
+        !this.pointerTarget
+      ) {
+        return;
       }
+      const sensitivity = pointer.wasTouch ? 1.15 : 1.0;
+      const dx = (pointer.x - this.lastPointerPos.x) * sensitivity;
+      const dy = (pointer.y - this.lastPointerPos.y) * sensitivity;
+      this.lastPointerPos = { x: pointer.x, y: pointer.y };
+      this.pointerTarget.x = Phaser.Math.Clamp(this.pointerTarget.x + dx, 48, width - 48);
+      this.pointerTarget.y = Phaser.Math.Clamp(this.pointerTarget.y + dy, 210, height - 56);
     });
 
-    this.input.on('pointerup', () => {
+    const releasePointer = (pointer: Phaser.Input.Pointer) => {
+      if (pointer.id !== this.activePointerId) return;
+      this.activePointerId = null;
+      this.lastPointerPos = null;
       this.pointerTarget = null;
-    });
+    };
+
+    this.input.on('pointerup', releasePointer);
+    this.input.on('pointerupoutside', releasePointer);
 
     // Collisions
     this.physics.add.overlap(
@@ -230,22 +253,42 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(1, 0.5)
       .setDepth(21);
 
-    // Pause button
-    const pauseBtn = createText(this, width - 56, 48, '||', {
-      fontSize: '32px',
+    // Pause button with generous 96x96 touch target
+    const pauseBg = this.add
+      .rectangle(width - 58, 56, 76, 68, 0x1e293b)
+      .setStrokeStyle(2, 0x475569)
+      .setDepth(21);
+    createText(this, width - 58, 56, '||', {
+      fontSize: '30px',
       fontStyle: 'bold',
       color: '#e2e8f0',
-      backgroundColor: '#1e293b',
-      padding: { x: 16, y: 8 },
     })
       .setOrigin(0.5)
-      .setDepth(22)
+      .setDepth(22);
+
+    const pauseZone = this.add
+      .zone(width - 58, 56, 96, 96)
+      .setDepth(23)
       .setInteractive({ useHandCursor: true });
 
-    pauseBtn.on('pointerup', () => {
+    let pausePointerId: number | null = null;
+    pauseZone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
       if (this.ended || this.systemPaused) return;
+      pausePointerId = pointer.id;
+      pauseBg.setScale(0.94);
+    });
+    pauseZone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
+      const matched = pausePointerId === pointer.id;
+      pausePointerId = null;
+      pauseBg.setScale(1);
+      if (!matched || this.ended || this.systemPaused) return;
+      soundEngine.unlock();
       soundEngine.playClick();
       this.toggleUserPause();
+    });
+    pauseZone.on('pointerout', () => {
+      pausePointerId = null;
+      pauseBg.setScale(1);
     });
 
     // Sector wave progress bar
@@ -283,6 +326,9 @@ export class GameScene extends Phaser.Scene {
 
   private syncPauseState(): void {
     if (this.isEffectivelyPaused()) {
+      this.activePointerId = null;
+      this.lastPointerPos = null;
+      this.pointerTarget = null;
       this.physics.world.pause();
     } else {
       this.physics.world.resume();
@@ -382,13 +428,15 @@ export class GameScene extends Phaser.Scene {
     if (vx !== 0 || vy !== 0) {
       const len = Math.hypot(vx, vy);
       this.player.setVelocity((vx / len) * speed, (vy / len) * speed);
+      this.activePointerId = null;
+      this.lastPointerPos = null;
       this.pointerTarget = null;
     } else if (this.pointerTarget) {
       const dx = this.pointerTarget.x - this.player.x;
       const dy = this.pointerTarget.y - this.player.y;
       const dist = Math.hypot(dx, dy);
-      if (dist > 12) {
-        const followSpeed = Math.min(1080, dist * 14);
+      if (dist > 4) {
+        const followSpeed = Math.min(1800, dist * 22);
         this.player.setVelocity((dx / dist) * followSpeed, (dy / dist) * followSpeed);
       } else {
         this.player.setVelocity(0, 0);

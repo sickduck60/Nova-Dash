@@ -141,7 +141,7 @@ export class MenuScene extends Phaser.Scene {
       this,
       width / 2,
       1336,
-      'Drag / Mouse or WASD / Arrows to steer • Auto-fire enabled',
+      'Touch & drag anywhere (or WASD / Arrows) • Auto-fire enabled',
       {
         fontSize: '24px',
         color: '#94a3b8',
