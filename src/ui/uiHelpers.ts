@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
 import { soundEngine } from '../audio/soundEngine';
+import { saveManager } from '../state/saveData';
 
 const UI_FONT_FAMILY =
   '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
@@ -36,6 +37,7 @@ export interface NeonButtonHandle {
   label: Phaser.GameObjects.Text;
   setEnabled: (enabled: boolean) => void;
   setLabel: (text: string) => void;
+  setIcon: (textureKey: string) => void;
 }
 
 function darkenColor(hex: number, factor = 0.68): number {
@@ -84,12 +86,13 @@ export function createNeonButton(
   const items: Phaser.GameObjects.GameObject[] = [bg];
 
   let labelX = 0;
+  let iconImage: Phaser.GameObjects.Image | undefined;
   if (style.icon) {
-    const icon = scene.add
+    iconImage = scene.add
       .image(-width / 2 + 48, 0, style.icon)
       .setScale(0.75)
       .setOrigin(0.5);
-    items.push(icon);
+    items.push(iconImage);
     labelX = 14;
   }
 
@@ -198,7 +201,22 @@ export function createNeonButton(
     setLabel(nextText: string) {
       label.setText(nextText);
     },
+    setIcon(textureKey: string) {
+      iconImage?.setTexture(textureKey);
+    },
   };
+}
+
+export function toggleUserSound(): boolean {
+  const nextMuted = !saveManager.get().mutedByUser;
+  saveManager.get().mutedByUser = nextMuted;
+  soundEngine.setUserMuted(nextMuted);
+  if (!nextMuted) {
+    soundEngine.unlock();
+    soundEngine.playClick();
+  }
+  void saveManager.persist();
+  return nextMuted;
 }
 
 export function createPanel(

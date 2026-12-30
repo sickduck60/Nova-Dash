@@ -9,6 +9,7 @@ import {
   createSpaceBackdrop,
   createStarfield,
   createText,
+  toggleUserSound,
   updateStarfield,
 } from '../ui/uiHelpers';
 
@@ -206,15 +207,8 @@ export class MenuScene extends Phaser.Scene {
       bg.setScale(1);
       icon.setScale(0.76);
       if (!matched) return;
-      const nextMuted = !saveManager.get().mutedByUser;
-      saveManager.get().mutedByUser = nextMuted;
-      soundEngine.setUserMuted(nextMuted);
-      if (!nextMuted) {
-        soundEngine.unlock();
-        soundEngine.playClick();
-      }
+      toggleUserSound();
       icon.setTexture(soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on');
-      void saveManager.persist();
     });
     zone.on('pointerout', () => {
       pressedId = null;

@@ -9,6 +9,7 @@ import {
   createSpaceBackdrop,
   createStarfield,
   createText,
+  toggleUserSound,
   updateStarfield,
 } from '../ui/uiHelpers';
 
@@ -75,6 +76,7 @@ export class GameScene extends Phaser.Scene {
   private pauseOverlay?: Phaser.GameObjects.Container;
 
   private unsubPause?: () => void;
+  private unsubPauseAudio?: () => void;
 
   constructor() {
     super({ key: 'GameScene' });
@@ -217,6 +219,8 @@ export class GameScene extends Phaser.Scene {
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.unsubPause?.();
       this.unsubPause = undefined;
+      this.unsubPauseAudio?.();
+      this.unsubPauseAudio = undefined;
     });
 
     this.events.on('revive-player', () => {
@@ -381,9 +385,18 @@ export class GameScene extends Phaser.Scene {
 
     const container = this.add.container(0, 0).setDepth(50);
     const dim = this.add.rectangle(width / 2, height / 2, width, height, 0x040712, 0.8);
-    const panel = createPanel(this, width / 2, height / 2, 640, 500, 0x38bdf8, 0x111a33, 0.96, 40);
-    const badge = createPillBadge(this, width / 2, height / 2 - 170, `SECTOR ${this.sector}`, 0x0f172a, 0x38bdf8, '#7dd3fc', '18px');
-    const title = createText(this, width / 2, height / 2 - 102, 'GAME PAUSED', {
+    const panel = createPanel(this, width / 2, height / 2, 640, 620, 0x38bdf8, 0x111a33, 0.96, 40);
+    const badge = createPillBadge(
+      this,
+      width / 2,
+      height / 2 - 224,
+      `SECTOR ${this.sector}`,
+      0x0f172a,
+      0x38bdf8,
+      '#7dd3fc',
+      '18px'
+    );
+    const title = createText(this, width / 2, height / 2 - 150, 'GAME PAUSED', {
       fontSize: '50px',
       fontStyle: 'bold',
       color: '#f8fafc',
@@ -392,7 +405,7 @@ export class GameScene extends Phaser.Scene {
     const resumeBtn = createNeonButton(
       this,
       width / 2,
-      height / 2 + 12,
+      height / 2 - 34,
       480,
       104,
       'RESUME',
@@ -400,10 +413,39 @@ export class GameScene extends Phaser.Scene {
       () => this.toggleUserPause()
     );
 
+    const mutedNow = soundEngine.isMuted();
+    const soundBtn = createNeonButton(
+      this,
+      width / 2,
+      height / 2 + 90,
+      480,
+      94,
+      mutedNow ? 'SOUND: OFF' : 'SOUND: ON',
+      {
+        fill: 0x1e293b,
+        stroke: 0x38bdf8,
+        fontSize: '30px',
+        icon: mutedNow ? 'icon-sound-off' : 'icon-sound-on',
+      },
+      () => {
+        toggleUserSound();
+        const muted = soundEngine.isMuted();
+        soundBtn.setLabel(muted ? 'SOUND: OFF' : 'SOUND: ON');
+        soundBtn.setIcon(muted ? 'icon-sound-off' : 'icon-sound-on');
+      }
+    );
+
+    this.unsubPauseAudio?.();
+    this.unsubPauseAudio = ytPlayables.onAudioChange(() => {
+      const muted = soundEngine.isMuted();
+      soundBtn.setLabel(muted ? 'SOUND: OFF' : 'SOUND: ON');
+      soundBtn.setIcon(muted ? 'icon-sound-off' : 'icon-sound-on');
+    });
+
     const quitBtn = createNeonButton(
       this,
       width / 2,
-      height / 2 + 144,
+      height / 2 + 210,
       480,
       90,
       'EXIT TO MENU',
@@ -413,11 +455,13 @@ export class GameScene extends Phaser.Scene {
       }
     );
 
-    container.add([dim, panel, badge, title, resumeBtn.container, quitBtn.container]);
+    container.add([dim, panel, badge, title, resumeBtn.container, soundBtn.container, quitBtn.container]);
     this.pauseOverlay = container;
   }
 
   private hidePauseOverlay(): void {
+    this.unsubPauseAudio?.();
+    this.unsubPauseAudio = undefined;
     this.pauseOverlay?.destroy(true);
     this.pauseOverlay = undefined;
   }
