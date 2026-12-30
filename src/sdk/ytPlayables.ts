@@ -42,7 +42,9 @@ class YouTubePlayablesService {
     if (!yt) return;
 
     try {
-      this.audioEnabled = yt.system?.isAudioEnabled?.() ?? true;
+      this.audioEnabled = this.isInPlayablesEnv()
+        ? (yt.system?.isAudioEnabled?.() ?? true)
+        : true;
     } catch {
       this.audioEnabled = true;
     }

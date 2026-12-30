@@ -196,14 +196,18 @@ export class MenuScene extends Phaser.Scene {
   }
 
   private createSoundPill(x: number, y: number): void {
-    const save = saveManager.get();
     const bg = this.add
       .circle(x, y, 40, 0x111a33, 0.92)
       .setStrokeStyle(2.5, 0x38bdf8, 0.65);
     const icon = this.add
-      .image(x, y, save.mutedByUser ? 'icon-sound-off' : 'icon-sound-on')
+      .image(x, y, soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on')
       .setScale(0.76);
     const zone = this.add.zone(x, y, 96, 96).setInteractive({ useHandCursor: true });
+
+    const unsubAudio = ytPlayables.onAudioChange(() => {
+      icon.setTexture(soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on');
+    });
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => unsubAudio());
 
     let pressedId: number | null = null;
     zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
@@ -217,12 +221,14 @@ export class MenuScene extends Phaser.Scene {
       bg.setScale(1);
       icon.setScale(0.76);
       if (!matched) return;
-      soundEngine.unlock();
       const nextMuted = !saveManager.get().mutedByUser;
       saveManager.get().mutedByUser = nextMuted;
       soundEngine.setUserMuted(nextMuted);
-      icon.setTexture(nextMuted ? 'icon-sound-off' : 'icon-sound-on');
-      if (!nextMuted) soundEngine.playClick();
+      if (!nextMuted) {
+        soundEngine.unlock();
+        soundEngine.playClick();
+      }
+      icon.setTexture(soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on');
       void saveManager.persist();
     });
     zone.on('pointerout', () => {
