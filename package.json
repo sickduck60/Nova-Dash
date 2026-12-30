@@ -3,16 +3,13 @@
   "version": "1.0.0",
   "private": true,
   "license": "UNLICENSED",
-  "description": "2D arcade game for YouTube Playables with Pre-roll, Interstitial, and Rewarded Ads integration",
+  "description": "Zero-dependency 2D HTML5 Canvas arcade game for YouTube Playables with Pre-roll, Interstitial, and Rewarded Ads",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "package": "npm run build && node scripts/package.mjs"
-  },
-  "dependencies": {
-    "phaser": "^3.90.0"
   },
   "devDependencies": {
     "archiver": "^7.0.1",

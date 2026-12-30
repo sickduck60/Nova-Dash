@@ -1,6 +1,6 @@
 # NOVA DASH — YouTube Playables 2D Arcade Shooter
 
-A fast-paced, endless 2D arcade sector shooter built with **Phaser 3 + TypeScript + Vite**, designed in a crisp **900×1600 HiDPI pure-black AMOLED** style for **YouTube Playables** and mobile/desktop browsers.
+A fast-paced, endless 2D arcade sector shooter built with **zero-dependency Vanilla HTML5 Canvas 2D + TypeScript + Vite**, designed in a crisp **900×1600 HiDPI pure-black AMOLED** style for **YouTube Playables** and mobile/desktop browsers.
 
 **Play Live:** https://sickduck60.github.io/Nova-Dash/
 
@@ -12,7 +12,7 @@ A fast-paced, endless 2D arcade sector shooter built with **Phaser 3 + TypeScrip
 - **Touch & Desktop Controls:** 1:1 relative thumb-drag steering (`1.15×` touch sensitivity, multi-touch pointer tracking) plus mouse drag and `WASD` / Arrow keys with auto-fire.
 - **Ship Hangar & Upgrades:** Spend Star Coins earned in battle on **Hull Shield**, **Pulse Cannon**, **Star Magnet**, and **Multi-Barrel** upgrades.
 - **Zero-Dependency Audio & Visuals:** Procedural Web Audio synthesizer (with DynamicsCompressor + Pause menu & Main Menu sound toggles) and `2×` procedural vector sprites—zero external runtime asset or font requests.
-- **Tiny Bundle Size:** Packaged production bundle (`nova-dash-playable.zip`) is **~0.34 MiB**, well under YouTube Playables' 15 MiB / 30 MiB limits.
+- **Tiny Bundle Size:** Packaged production bundle (`nova-dash-playable.zip`) has **zero runtime dependencies** and sits around **~20 KiB**, well under YouTube Playables' 15 MiB / 30 MiB limits.
 
 ---
 
@@ -29,7 +29,7 @@ A fast-paced, endless 2D arcade sector shooter built with **Phaser 3 + TypeScrip
      - `double-coins-bonus-v1` — 2× Star Coins on Sector Clear
      - `hangar-100-coins-v1` — +100 Star Coins supply drop in Ship Hangar
 4. **Certification Compliance**:
-   - Halts/resumes the entire Phaser game loop (`game.pause()` / `game.resume()`) and Web Audio via `ytgame.system.onPause()` / `onResume()`.
+   - Halts/resumes the entire `requestAnimationFrame` game loop, rendering, and Web Audio via `ytgame.system.onPause()` / `onResume()`.
    - Respects `ytgame.system.isAudioEnabled()` and `onAudioEnabledChange()`.
    - Uses `ytgame.game.loadData()` before `saveData()` (under 3 MiB UTF-16) with local `localStorage` fallback only when `!ytgame.IN_PLAYABLES_ENV`, and submits integer scores via `ytgame.engagement.sendScore()`.
 
@@ -50,4 +50,4 @@ Pushing to `main` automatically builds and deploys `dist/` to GitHub Pages via [
 
 ## License
 
-Copyright (c) 2026 sickduck60 — **All Rights Reserved**. See [LICENSE](LICENSE) for details. Third-party runtime library Phaser 3 is used under the MIT License.
+Copyright (c) 2026 sickduck60 — **All Rights Reserved**. See [LICENSE](LICENSE) for details.

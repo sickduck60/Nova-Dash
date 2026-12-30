@@ -1,268 +1,297 @@
-import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import { countAffordableUpgrades, saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
 import {
-  createNeonButton,
-  createPanel,
-  createPillBadge,
-  createSpaceBackdrop,
+  CanvasGameEngine,
+  GAME_WIDTH,
+  GamePointer,
+  GameScene,
+} from '../engine/gameEngine';
+import {
+  ButtonGroup,
+  CanvasButton,
   createStarfield,
-  createText,
+  drawPanel,
+  drawPillBadge,
+  drawText,
+  drawUiIcon,
+  IconKind,
+  Star,
   toggleUserSound,
-  updateStarfield,
-} from '../ui/uiHelpers';
+  updateAndDrawSpace,
+} from '../ui/canvasUi';
+import { drawPlayerShip } from '../entities/sprites';
 
-export class MenuScene extends Phaser.Scene {
-  private stars: Phaser.GameObjects.Image[] = [];
-  private radarRing?: Phaser.GameObjects.Graphics;
+interface ThrusterSpark {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  life: number;
+  maxLife: number;
+  color: string;
+}
 
-  constructor() {
-    super({ key: 'MenuScene' });
-  }
+export class MenuScene implements GameScene {
+  private stars: Star[] = [];
+  private buttons = new ButtonGroup();
+  private soundBtn!: CanvasButton;
+  private sparks: ThrusterSpark[] = [];
+  private spawnTimer = 0;
+  private radarAngle = 0;
+  private bobPhase = 0;
+  private dt = 0;
+  private unsubAudio?: () => void;
 
-  public create(): void {
-    const { width } = this.scale;
+  constructor(private engine: CanvasGameEngine) {}
+
+  public onEnter(): void {
     const save = saveManager.get();
+    this.stars = createStarfield(65);
+    this.sparks = [];
+    this.buttons.clear();
 
-    createSpaceBackdrop(this);
-    this.stars = createStarfield(this, 65);
-
-    // Top-right compact sound toggle pill
-    this.createSoundPill(width - 68, 72);
-
-    // Hero title + pill subtitle
-    createPillBadge(this, width / 2, 142, 'ARCADE SECTOR RUNNER', 0x000000, 0x525252, '#d4d4d8', '18px');
-
-    createText(this, width / 2, 224, 'NOVA DASH', {
-      fontSize: '94px',
-      fontStyle: 'bold',
-      color: '#ffffff',
-      stroke: '#404040',
-      strokeThickness: 8,
-    }).setOrigin(0.5);
-
-    // Dynamic Hero Ship Showcase: rotating radar ring + thruster glow + particle stream
-    const heroY = 470;
-    this.add.circle(width / 2, heroY, 152, 0xffffff, 0.03).setStrokeStyle(2, 0x525252, 0.35);
-    this.radarRing = this.buildRadarRing(width / 2, heroY);
-
-    const engineGlowOuter = this.add.circle(width / 2, heroY + 62, 54, 0xffffff, 0.14);
-    const engineGlowCore = this.add.circle(width / 2, heroY + 56, 26, 0xfacc15, 0.42);
-    this.tweens.add({
-      targets: [engineGlowOuter, engineGlowCore],
-      scale: 1.25,
-      alpha: 0.55,
-      duration: 420,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    const ship = this.add.image(width / 2, heroY - 6, 'player-ship').setScale(1.95);
-    const thruster = this.add.particles(0, 0, 'particle-spark', {
-      speedY: { min: 170, max: 290 },
-      speedX: { min: -42, max: 42 },
-      scale: { start: 0.9, end: 0 },
-      alpha: { start: 0.95, end: 0 },
-      lifespan: 460,
-      frequency: 35,
-      tint: [0xffffff, 0xfacc15, 0xd4d4d8],
-      follow: ship,
-      followOffset: { x: 0, y: 78 },
-    });
-    thruster.setDepth(ship.depth - 1);
-
-    this.tweens.add({
-      targets: ship,
-      y: heroY - 26,
-      angle: { from: -2.2, to: 2.2 },
-      duration: 1500,
-      yoyo: true,
-      repeat: -1,
-      ease: 'Sine.easeInOut',
-    });
-
-    // 3 Glassmorphic Stat Tiles
-    const tileY = 740;
-    const tileW = 244;
-    const tileH = 166;
-    this.createStatTile(width / 2 - 266, tileY, tileW, tileH, 'icon-trophy', 'BEST', `${save.highScore}`, '#ffffff', 0xfacc15);
-    this.createStatTile(width / 2, tileY, tileW, tileH, 'icon-shield', 'SECTOR', `${save.highestSector}`, '#ffffff', 0x737373);
-    this.createStatTile(width / 2 + 266, tileY, tileW, tileH, 'coin', 'COINS', `${save.coins}`, '#facc15', 0xfacc15);
-
-    // Primary Launch CTA (pure black sleek surface with crisp white border)
-    createNeonButton(
-      this,
-      width / 2,
-      944,
-      680,
-      118,
-      `LAUNCH SECTOR ${save.highestSector}`,
-      {
-        fill: 0x171717,
-        fillBottom: 0x000000,
-        stroke: 0xffffff,
-        fontSize: '38px',
-        radius: 34,
-        icon: 'icon-play',
+    this.soundBtn = this.buttons.add({
+      x: GAME_WIDTH - 68,
+      y: 72,
+      w: 80,
+      h: 80,
+      label: '',
+      fill: 0x000000,
+      stroke: 0x525252,
+      shape: 'circle',
+      icon: soundEngine.isMuted() ? 'sound-off' : 'sound-on',
+      iconScale: 0.76,
+      onClick: () => {
+        toggleUserSound();
+        this.soundBtn.icon = soundEngine.isMuted() ? 'sound-off' : 'sound-on';
       },
-      () => {
-        this.scene.start('GameScene', {
+    });
+
+    this.unsubAudio = ytPlayables.onAudioChange(() => {
+      this.soundBtn.icon = soundEngine.isMuted() ? 'sound-off' : 'sound-on';
+    });
+
+    this.buttons.add({
+      x: GAME_WIDTH / 2,
+      y: 944,
+      w: 680,
+      h: 118,
+      label: `LAUNCH SECTOR ${save.highestSector}`,
+      fill: 0x171717,
+      fillBottom: 0x000000,
+      stroke: 0xffffff,
+      fontSize: 38,
+      radius: 34,
+      icon: 'play',
+      onClick: () => {
+        this.engine.start('GameScene', {
           sector: save.highestSector,
           score: 0,
           revivedThisRun: false,
         });
-      }
-    );
-
-    // Hangar CTA with dynamic notification pill when upgrades are affordable
-    const hangarBtn = createNeonButton(
-      this,
-      width / 2,
-      1098,
-      680,
-      108,
-      'SHIP HANGAR & PERKS',
-      {
-        fill: 0x0d0d0d,
-        fillBottom: 0x000000,
-        stroke: 0x737373,
-        fontSize: '32px',
-        radius: 30,
-        icon: 'icon-bolt',
       },
-      () => {
-        this.scene.start('HangarScene');
+    });
+
+    this.buttons.add({
+      x: GAME_WIDTH / 2,
+      y: 1098,
+      w: 680,
+      h: 108,
+      label: 'SHIP HANGAR & PERKS',
+      fill: 0x0d0d0d,
+      fillBottom: 0x000000,
+      stroke: 0x737373,
+      fontSize: 32,
+      radius: 30,
+      icon: 'bolt',
+      onClick: () => {
+        this.engine.start('HangarScene');
+      },
+    });
+
+    ytPlayables.signalGameReady();
+  }
+
+  public onExit(): void {
+    this.unsubAudio?.();
+    this.unsubAudio = undefined;
+  }
+
+  public onPointerDown(p: GamePointer): void {
+    this.buttons.handlePointerDown(p);
+  }
+
+  public onPointerMove(p: GamePointer): void {
+    this.buttons.handlePointerMove(p);
+  }
+
+  public onPointerUp(p: GamePointer): void {
+    this.buttons.handlePointerUp(p);
+  }
+
+  public update(dt: number): void {
+    this.dt = dt;
+    this.radarAngle += 0.45 * dt;
+    this.bobPhase += dt * 2.1;
+
+    const heroY = 470;
+    const shipY = heroY - 16 + Math.sin(this.bobPhase) * 10;
+
+    this.spawnTimer += dt;
+    while (this.spawnTimer >= 0.035) {
+      this.spawnTimer -= 0.035;
+      const palette = ['#ffffff', '#facc15', '#d4d4d8'];
+      this.sparks.push({
+        x: GAME_WIDTH / 2 + (Math.random() - 0.5) * 14,
+        y: shipY + 78,
+        vx: (Math.random() - 0.5) * 84,
+        vy: 170 + Math.random() * 120,
+        life: 0.46,
+        maxLife: 0.46,
+        color: palette[Math.floor(Math.random() * palette.length)],
+      });
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.x += sp.vx * dt;
+      sp.y += sp.vy * dt;
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        this.sparks.splice(i, 1);
       }
-    );
+    }
+  }
+
+  public render(ctx: CanvasRenderingContext2D): void {
+    const cx = GAME_WIDTH / 2;
+    const save = saveManager.get();
+
+    updateAndDrawSpace(ctx, this.stars, this.dt, 0.9);
+
+    drawPillBadge(ctx, cx, 142, 'ARCADE SECTOR RUNNER', 0x000000, 0x525252, '#d4d4d8', 18);
+    drawText(ctx, 'NOVA DASH', cx, 224, {
+      size: 94,
+      color: '#ffffff',
+      strokeColor: '#404040',
+      strokeWidth: 8,
+    });
+
+    // Hero Ship Showcase
+    const heroY = 470;
+    ctx.save();
+    ctx.fillStyle = 'rgba(255,255,255,0.03)';
+    ctx.beginPath();
+    ctx.arc(cx, heroY, 152, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(82,82,82,0.35)';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Rotating radar ring
+    ctx.translate(cx, heroY);
+    ctx.rotate(this.radarAngle);
+    ctx.strokeStyle = 'rgba(255,255,255,0.32)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 4; i++) {
+      const start = i * (Math.PI / 2) + 0.16;
+      const end = start + Math.PI / 2 - 0.32;
+      ctx.beginPath();
+      ctx.arc(0, 0, 122, start, end, false);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(115,115,115,0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let i = 0; i < 4; i++) {
+      const a = i * (Math.PI / 2);
+      ctx.moveTo(Math.cos(a) * 112, Math.sin(a) * 112);
+      ctx.lineTo(Math.cos(a) * 134, Math.sin(a) * 134);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // Pulsing engine glow
+    const glowPulse = 1 + Math.sin(this.bobPhase * 3) * 0.16;
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath();
+    ctx.arc(cx, heroY + 62, 54 * glowPulse, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(250,204,21,0.4)';
+    ctx.beginPath();
+    ctx.arc(cx, heroY + 56, 26 * glowPulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Thruster sparks
+    for (const sp of this.sparks) {
+      const ratio = sp.life / sp.maxLife;
+      ctx.save();
+      ctx.globalAlpha = ratio * 0.95;
+      ctx.fillStyle = sp.color;
+      ctx.beginPath();
+      ctx.arc(sp.x, sp.y, 10 * ratio, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    const shipY = heroY - 16 + Math.sin(this.bobPhase) * 10;
+    const shipRot = Math.sin(this.bobPhase * 0.85) * 0.038;
+    drawPlayerShip(ctx, cx, shipY, 1.95, shipRot, 1);
+
+    // 3 Glassmorphic Stat Tiles
+    const tileY = 740;
+    this.drawStatTile(ctx, cx - 266, tileY, 'trophy', 'BEST', `${save.highScore}`, '#ffffff', 0xfacc15);
+    this.drawStatTile(ctx, cx, tileY, 'shield', 'SECTOR', `${save.highestSector}`, '#ffffff', 0x737373);
+    this.drawStatTile(ctx, cx + 266, tileY, 'coin', 'COINS', `${save.coins}`, '#facc15', 0xfacc15);
+
+    this.buttons.draw(ctx);
 
     const affordable = countAffordableUpgrades(save);
     if (affordable > 0) {
-      const badge = createPillBadge(
-        this,
-        width / 2 + 265,
+      const badgeScale = 1 + Math.sin(this.bobPhase * 2) * 0.05;
+      drawPillBadge(
+        ctx,
+        cx + 265,
         1048,
         `${affordable} READY`,
         0x16a34a,
         0x86efac,
         '#ffffff',
-        '17px'
+        17,
+        badgeScale
       );
-      badge.setDepth(hangarBtn.container.depth + 2);
-      this.tweens.add({
-        targets: badge,
-        scale: 1.08,
-        duration: 700,
-        yoyo: true,
-        repeat: -1,
-        ease: 'Sine.easeInOut',
-      });
     }
 
-    // Input-aware control hint (mobile touch vs desktop)
-    const isCoarseTouch =
-      (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) ||
-      (!this.sys.game.device.os.desktop && this.sys.game.device.input.touch);
-    const controlHint = isCoarseTouch
+    const controlHint = this.engine.isTouchDevice
       ? 'Touch & drag anywhere to steer'
       : 'Drag with mouse or use WASD / Arrows';
-
-    createText(this, width / 2, 1236, controlHint, {
-      fontSize: '23px',
-      color: '#94a3b8',
-      align: 'center',
-    }).setOrigin(0.5);
-
-    // Signal gameReady ONLY once interactive menu is rendered
-    ytPlayables.signalGameReady();
+    drawText(ctx, controlHint, cx, 1236, {
+      size: 23,
+      weight: 'normal',
+      color: '#a3a3a3',
+    });
   }
 
-  private buildRadarRing(x: number, y: number): Phaser.GameObjects.Graphics {
-    const g = this.add.graphics({ x, y });
-    g.lineStyle(3, 0xffffff, 0.32);
-    for (let i = 0; i < 4; i++) {
-      const start = i * (Math.PI / 2) + 0.16;
-      const end = start + Math.PI / 2 - 0.32;
-      g.beginPath();
-      g.arc(0, 0, 122, start, end, false);
-      g.strokePath();
-    }
-    g.lineStyle(2, 0x737373, 0.45);
-    for (let i = 0; i < 4; i++) {
-      const a = i * (Math.PI / 2);
-      g.lineBetween(Math.cos(a) * 112, Math.sin(a) * 112, Math.cos(a) * 134, Math.sin(a) * 134);
-    }
-    return g;
-  }
-
-  private createStatTile(
+  private drawStatTile(
+    ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
-    w: number,
-    h: number,
-    iconKey: string,
+    icon: IconKind,
     label: string,
     value: string,
     valueColor: string,
     accent: number
   ): void {
-    createPanel(this, x, y, w, h, accent, 0x050505, 0.94, 28);
-    this.add.image(x, y - 42, iconKey).setScale(iconKey === 'coin' ? 0.85 : 0.72);
-    createText(this, x, y + 2, label, {
-      fontSize: '19px',
-      fontStyle: 'bold',
+    drawPanel(ctx, x, y, 244, 166, accent, 0x050505, 0.94, 28);
+    drawUiIcon(ctx, icon, x, y - 42, icon === 'coin' ? 0.78 : 0.72);
+    drawText(ctx, label, x, y + 2, {
+      size: 19,
       color: '#a3a3a3',
-      letterSpacing: 2,
-    }).setOrigin(0.5);
-    createText(this, x, y + 44, value, {
-      fontSize: '36px',
-      fontStyle: 'bold',
+    });
+    drawText(ctx, value, x, y + 44, {
+      size: 36,
       color: valueColor,
-    }).setOrigin(0.5);
-  }
-
-  private createSoundPill(x: number, y: number): void {
-    const bg = this.add
-      .circle(x, y, 40, 0x000000, 0.94)
-      .setStrokeStyle(2.5, 0x525252, 0.85);
-    const icon = this.add
-      .image(x, y, soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on')
-      .setScale(0.76);
-    const zone = this.add.zone(x, y, 96, 96).setInteractive({ useHandCursor: true });
-
-    const unsubAudio = ytPlayables.onAudioChange(() => {
-      icon.setTexture(soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on');
     });
-    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => unsubAudio());
-
-    let pressedId: number | null = null;
-    zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      pressedId = pointer.id;
-      bg.setScale(0.92);
-      icon.setScale(0.7);
-    });
-    zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      const matched = pressedId === pointer.id;
-      pressedId = null;
-      bg.setScale(1);
-      icon.setScale(0.76);
-      if (!matched) return;
-      toggleUserSound();
-      icon.setTexture(soundEngine.isMuted() ? 'icon-sound-off' : 'icon-sound-on');
-    });
-    zone.on('pointerout', () => {
-      pressedId = null;
-      bg.setScale(1);
-      icon.setScale(0.76);
-    });
-  }
-
-  public update(_time: number, delta: number): void {
-    const dt = delta / 1000;
-    updateStarfield(this, this.stars, dt, 0.9);
-    if (this.radarRing) {
-      this.radarRing.rotation += 0.45 * dt;
-    }
   }
 }

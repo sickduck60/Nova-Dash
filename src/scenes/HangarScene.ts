@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import {
   getUpgradeCost,
@@ -8,86 +7,116 @@ import {
 } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
 import {
-  createNeonButton,
-  createPanel,
-  createSpaceBackdrop,
+  CanvasGameEngine,
+  GAME_WIDTH,
+  GamePointer,
+  GameScene,
+} from '../engine/gameEngine';
+import {
+  ButtonGroup,
+  CanvasButton,
   createStarfield,
-  createText,
-  updateStarfield,
-} from '../ui/uiHelpers';
+  drawPanel,
+  drawText,
+  drawUiIcon,
+  hexToCss,
+  IconKind,
+  Star,
+  updateAndDrawSpace,
+} from '../ui/canvasUi';
 
-export class HangarScene extends Phaser.Scene {
-  private stars: Phaser.GameObjects.Image[] = [];
-  private coinsText!: Phaser.GameObjects.Text;
-  private statusText!: Phaser.GameObjects.Text;
+export class HangarScene implements GameScene {
+  private stars: Star[] = [];
+  private buttons = new ButtonGroup();
+  private adBtn!: CanvasButton;
+  private statusText = 'Upgrade ship systems with Star Coins';
   private adBusy = false;
+  private dt = 0;
 
-  constructor() {
-    super({ key: 'HangarScene' });
+  constructor(private engine: CanvasGameEngine) {}
+
+  public onEnter(): void {
+    this.stars = createStarfield(45);
+    this.statusText = 'Upgrade ship systems with Star Coins';
+    this.adBusy = false;
+    this.rebuildButtons();
   }
 
-  public create(): void {
-    const { width } = this.scale;
+  private rebuildButtons(): void {
+    this.buttons.clear();
     const save = saveManager.get();
 
-    createSpaceBackdrop(this);
-    this.stars = createStarfield(this, 45);
-
-    // Top Pinned Navigation Bar: Back Arrow (left), Title (center), Coin Pill (right)
-    this.createTopBackButton(86, 86);
-
-    createText(this, width / 2, 86, 'HANGAR', {
-      fontSize: '46px',
-      fontStyle: 'bold',
-      color: '#f8fafc',
-    }).setOrigin(0.5);
-
-    createPanel(this, width - 150, 86, 224, 68, 0xfacc15, 0x050505, 0.95, 34);
-    this.add.image(width - 216, 86, 'coin').setScale(0.85);
-    this.coinsText = createText(this, width - 122, 86, `${save.coins}`, {
-      fontSize: '30px',
-      fontStyle: 'bold',
-      color: '#fde047',
-    }).setOrigin(0.5);
-
-    this.statusText = createText(
-      this,
-      width / 2,
-      176,
-      'Upgrade ship systems with Star Coins',
-      {
-        fontSize: '22px',
-        color: '#94a3b8',
-      }
-    ).setOrigin(0.5);
-
-    UPGRADE_SPECS.forEach((spec, idx) => {
-      const cardY = 338 + idx * 218;
-      this.renderUpgradeRow(spec, cardY);
+    this.buttons.add({
+      x: 86,
+      y: 86,
+      w: 76,
+      h: 76,
+      label: '',
+      fill: 0x000000,
+      stroke: 0x525252,
+      shape: 'circle',
+      icon: 'back',
+      iconScale: 0.75,
+      onClick: () => {
+        if (!this.adBusy) this.engine.start('MenuScene');
+      },
     });
 
-    // Strictly Opt-In Rewarded Ad placement (player chooses to watch for +100 Coins)
-    const adBtn = createNeonButton(
-      this,
-      width / 2,
-      1268,
-      784,
-      124,
-      'SUPPLY DROP: +100 COINS',
-      {
-        fill: 0x7c3aed,
-        fillBottom: 0x5b21b6,
-        stroke: 0xd8b4fe,
-        fontSize: '30px',
-        radius: 30,
-        adBadge: true,
-        subtitle: 'Optional video reward • Never required',
-      },
-      async () => {
+    UPGRADE_SPECS.forEach((spec, idx) => {
+      const y = 338 + idx * 218;
+      const level = save.upgrades[spec.key];
+      const isMax = level >= spec.maxLevel;
+      const cost = getUpgradeCost(spec, level);
+      const canAfford = !isMax && save.coins >= cost;
+
+      this.buttons.add({
+        x: 714,
+        y,
+        w: 204,
+        h: 94,
+        label: isMax ? 'MAXED' : `${cost}`,
+        fill: isMax ? 0x141414 : canAfford ? 0x1c1c1c : 0x0a0a0a,
+        fillBottom: isMax ? 0x050505 : 0x000000,
+        stroke: isMax ? 0x404040 : canAfford ? 0xffffff : 0x404040,
+        fontSize: 30,
+        radius: 24,
+        icon: isMax ? undefined : 'coin',
+        iconScale: 0.72,
+        iconGap: 42,
+        enabled: canAfford,
+        onClick: () => {
+          const current = saveManager.get();
+          const curLevel = current.upgrades[spec.key];
+          const curCost = getUpgradeCost(spec, curLevel);
+          if (curLevel >= spec.maxLevel || current.coins < curCost) return;
+
+          current.coins -= curCost;
+          current.upgrades[spec.key] = curLevel + 1;
+          soundEngine.playRewardEarned();
+          void saveManager.persist();
+          this.rebuildButtons();
+        },
+      });
+    });
+
+    this.adBtn = this.buttons.add({
+      x: GAME_WIDTH / 2,
+      y: 1268,
+      w: 784,
+      h: 124,
+      label: 'SUPPLY DROP: +100 COINS',
+      fill: 0x7c3aed,
+      fillBottom: 0x5b21b6,
+      stroke: 0xd8b4fe,
+      fontSize: 30,
+      radius: 30,
+      adBadge: true,
+      subtitle: 'Optional video reward • Never required',
+      onClick: async () => {
         if (this.adBusy) return;
         this.adBusy = true;
-        adBtn.setEnabled(false);
-        this.statusText.setText('Requesting optional rewarded ad...');
+        this.adBtn.enabled = false;
+        this.statusText = 'Requesting optional rewarded ad...';
 
         const result = await ytPlayables.requestRewardedAd(
           'hangar-100-coins-v1',
@@ -95,56 +124,69 @@ export class HangarScene extends Phaser.Scene {
         );
 
         this.adBusy = false;
-        adBtn.setEnabled(true);
+        this.adBtn.enabled = true;
 
         if (result.rewarded) {
           saveManager.get().coins += 100;
           await saveManager.persist();
           soundEngine.playRewardEarned();
-          this.coinsText.setText(`${saveManager.get().coins}`);
-          this.statusText.setText('+100 Star Coins added!');
-          this.scene.restart();
+          this.statusText = '+100 Star Coins added!';
+          this.rebuildButtons();
         } else if (result.reason === 'not_earned') {
-          this.statusText.setText('Ad skipped — earn coins in sectors anytime!');
+          this.statusText = 'Ad skipped — earn coins in sectors anytime!';
         } else {
-          this.statusText.setText('Ad unavailable right now — earn coins in sectors!');
+          this.statusText = 'Ad unavailable right now — earn coins in sectors!';
         }
-      }
-    );
-  }
-
-  private createTopBackButton(x: number, y: number): void {
-    const bg = this.add
-      .circle(x, y, 38, 0x000000, 0.95)
-      .setStrokeStyle(2.5, 0x525252, 0.85);
-    const icon = this.add.image(x, y, 'icon-back').setScale(0.75);
-    const zone = this.add.zone(x, y, 96, 96).setInteractive({ useHandCursor: true });
-
-    let pressedId: number | null = null;
-    zone.on('pointerdown', (pointer: Phaser.Input.Pointer) => {
-      pressedId = pointer.id;
-      bg.setScale(0.92);
-      icon.setScale(0.68);
-    });
-    zone.on('pointerup', (pointer: Phaser.Input.Pointer) => {
-      const matched = pressedId === pointer.id;
-      pressedId = null;
-      bg.setScale(1);
-      icon.setScale(0.75);
-      if (!matched) return;
-      soundEngine.unlock();
-      soundEngine.playClick();
-      this.scene.start('MenuScene');
-    });
-    zone.on('pointerout', () => {
-      pressedId = null;
-      bg.setScale(1);
-      icon.setScale(0.75);
+      },
     });
   }
 
-  private renderUpgradeRow(spec: UpgradeSpec, y: number): void {
-    const { width } = this.scale;
+  public onPointerDown(p: GamePointer): void {
+    this.buttons.handlePointerDown(p);
+  }
+
+  public onPointerMove(p: GamePointer): void {
+    this.buttons.handlePointerMove(p);
+  }
+
+  public onPointerUp(p: GamePointer): void {
+    this.buttons.handlePointerUp(p);
+  }
+
+  public update(dt: number): void {
+    this.dt = dt;
+  }
+
+  public render(ctx: CanvasRenderingContext2D): void {
+    const save = saveManager.get();
+    updateAndDrawSpace(ctx, this.stars, this.dt, 0.6);
+
+    drawText(ctx, 'HANGAR', GAME_WIDTH / 2, 86, {
+      size: 46,
+      color: '#ffffff',
+    });
+
+    drawPanel(ctx, GAME_WIDTH - 150, 86, 224, 68, 0xfacc15, 0x050505, 0.95, 34);
+    drawUiIcon(ctx, 'coin', GAME_WIDTH - 216, 86, 0.78);
+    drawText(ctx, `${save.coins}`, GAME_WIDTH - 122, 86, {
+      size: 30,
+      color: '#fde047',
+    });
+
+    drawText(ctx, this.statusText, GAME_WIDTH / 2, 176, {
+      size: 22,
+      weight: 'normal',
+      color: '#a3a3a3',
+    });
+
+    UPGRADE_SPECS.forEach((spec, idx) => {
+      this.drawUpgradeCard(ctx, spec, 338 + idx * 218);
+    });
+
+    this.buttons.draw(ctx);
+  }
+
+  private drawUpgradeCard(ctx: CanvasRenderingContext2D, spec: UpgradeSpec, y: number): void {
     const save = saveManager.get();
     const level = save.upgrades[spec.key];
     const isMax = level >= spec.maxLevel;
@@ -152,82 +194,48 @@ export class HangarScene extends Phaser.Scene {
     const canAfford = !isMax && save.coins >= cost;
     const deficit = Math.max(0, cost - save.coins);
 
-    createPanel(this, width / 2, y, 784, 188, spec.accent, 0x050505, 0.95, 30);
+    drawPanel(ctx, GAME_WIDTH / 2, y, 784, 188, spec.accent, 0x050505, 0.95, 30);
 
     // Icon badge
-    const iconBg = this.add.graphics();
-    iconBg.fillStyle(spec.accent, 0.14);
-    iconBg.fillRoundedRect(88, y - 48, 96, 96, 24);
-    iconBg.lineStyle(2, spec.accent, 0.55);
-    iconBg.strokeRoundedRect(88, y - 48, 96, 96, 24);
-    this.add.image(136, y, spec.icon).setScale(1.05);
+    ctx.save();
+    ctx.fillStyle = hexToCss(spec.accent, 0.14);
+    ctx.beginPath();
+    ctx.roundRect(88, y - 48, 96, 96, 24);
+    ctx.fill();
+    ctx.strokeStyle = hexToCss(spec.accent, 0.55);
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.restore();
+    drawUiIcon(ctx, spec.icon as IconKind, 136, y, 1.05);
 
-    createText(this, 212, y - 48, spec.title, {
-      fontSize: '32px',
-      fontStyle: 'bold',
+    drawText(ctx, spec.title, 212, y - 48, {
+      size: 32,
       color: '#ffffff',
-    }).setOrigin(0, 0.5);
-
-    createText(this, 212, y - 4, spec.desc, {
-      fontSize: '22px',
+      align: 'left',
+    });
+    drawText(ctx, spec.desc, 212, y - 4, {
+      size: 22,
+      weight: 'normal',
       color: '#a3a3a3',
-    }).setOrigin(0, 0.5);
+      align: 'left',
+    });
 
     // High-contrast segmented level progress bar
     for (let i = 0; i < spec.maxLevel; i++) {
       const filled = i < level;
-      this.add
-        .rectangle(232 + i * 44, y + 46, 36, 14, filled ? spec.accent : 0x1f1f1f)
-        .setStrokeStyle(2, filled ? 0xffffff : 0x525252);
+      ctx.fillStyle = filled ? hexToCss(spec.accent) : '#1f1f1f';
+      ctx.fillRect(214 + i * 44, y + 39, 36, 14);
+      ctx.strokeStyle = filled ? '#ffffff' : '#525252';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(214 + i * 44, y + 39, 36, 14);
     }
 
-    // Affordability hint for locked purchases
     if (!isMax && !canAfford) {
-      createText(this, 212 + spec.maxLevel * 44 + 14, y + 46, `Need ${deficit} more`, {
-        fontSize: '18px',
-        fontStyle: 'bold',
+      drawText(ctx, `Need ${deficit} more`, 212 + spec.maxLevel * 44 + 14, y + 46, {
+        size: 18,
         color: '#fbbf24',
-      }).setOrigin(0, 0.5);
+        align: 'left',
+      });
     }
-
-    // Buy button with gold coin icon instead of "C" text
-    const btn = createNeonButton(
-      this,
-      714,
-      y,
-      204,
-      94,
-      isMax ? 'MAXED' : `${cost}`,
-      {
-        fill: isMax ? 0x141414 : canAfford ? 0x1c1c1c : 0x0a0a0a,
-        fillBottom: isMax ? 0x050505 : canAfford ? 0x000000 : 0x000000,
-        stroke: isMax ? 0x404040 : canAfford ? 0xffffff : 0x404040,
-        fontSize: '30px',
-        radius: 24,
-        icon: isMax ? undefined : 'coin',
-        iconScale: 0.78,
-        iconGap: 42,
-      },
-      () => {
-        const current = saveManager.get();
-        const curLevel = current.upgrades[spec.key];
-        const curCost = getUpgradeCost(spec, curLevel);
-        if (curLevel >= spec.maxLevel || current.coins < curCost) return;
-
-        current.coins -= curCost;
-        current.upgrades[spec.key] = curLevel + 1;
-        soundEngine.playRewardEarned();
-        void saveManager.persist();
-        this.scene.restart();
-      }
-    );
-
-    if (isMax || !canAfford) {
-      btn.setEnabled(false);
-    }
-  }
-
-  public update(_time: number, delta: number): void {
-    updateStarfield(this, this.stars, delta / 1000, 0.6);
   }
 }

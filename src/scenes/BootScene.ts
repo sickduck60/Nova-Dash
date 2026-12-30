@@ -1,64 +1,70 @@
-import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
-import { generateGameTextures } from '../textures/textureFactory';
-import { createSpaceBackdrop, createText } from '../ui/uiHelpers';
+import { CanvasGameEngine, GAME_HEIGHT, GAME_WIDTH, GameScene } from '../engine/gameEngine';
+import { drawText } from '../ui/canvasUi';
 
-export class BootScene extends Phaser.Scene {
-  constructor() {
-    super({ key: 'BootScene' });
-  }
+export class BootScene implements GameScene {
+  private progress = 0.28;
+  private statusText = 'Initializing Playables SDK...';
+  private glowPhase = 0;
 
-  public create(): void {
-    const { width, height } = this.scale;
-    createSpaceBackdrop(this);
+  constructor(private engine: CanvasGameEngine) {}
 
-    const glow = this.add.circle(width / 2, height / 2 - 80, 120, 0xffffff, 0.06);
-    this.tweens.add({
-      targets: glow,
-      scale: 1.25,
-      alpha: 0.12,
-      duration: 900,
-      yoyo: true,
-      repeat: -1,
-    });
+  public onEnter(): void {
+    this.progress = 0.28;
+    this.statusText = 'Initializing Playables SDK...';
+    this.glowPhase = 0;
 
-    createText(this, width / 2, height / 2 - 90, 'NOVA DASH', {
-      fontSize: '78px',
-      fontStyle: 'bold',
-      color: '#ffffff',
-      stroke: '#404040',
-      strokeThickness: 6,
-    }).setOrigin(0.5);
-
-    const statusText = createText(this, width / 2, height / 2 - 8, 'Initializing Playables SDK...', {
-      fontSize: '26px',
-      color: '#a3a3a3',
-    }).setOrigin(0.5);
-
-    // Sleek loading progress track
-    const barW = 420;
-    this.add.rectangle(width / 2, height / 2 + 54, barW, 12, 0x171717).setOrigin(0.5);
-    const barFill = this.add
-      .rectangle(width / 2 - barW / 2, height / 2 + 54, 120, 12, 0xffffff)
-      .setOrigin(0, 0.5);
-
-    // Signal firstFrameReady as soon as the loading splash is drawn
-    this.time.delayedCall(0, async () => {
+    window.setTimeout(async () => {
       ytPlayables.signalFirstFrameReady();
       ytPlayables.init();
+      this.progress = 0.62;
+      this.statusText = 'Loading Cloud Save...';
 
-      generateGameTextures(this);
-      barFill.width = 260;
-
-      statusText.setText('Loading Cloud Save...');
       const save = await saveManager.load();
       soundEngine.init(save.mutedByUser);
       await saveManager.persist();
-      barFill.width = barW;
+      this.progress = 1;
 
-      this.scene.start('MenuScene');
+      this.engine.start('MenuScene');
+    }, 0);
+  }
+
+  public update(dt: number): void {
+    this.glowPhase += dt * 3.5;
+  }
+
+  public render(ctx: CanvasRenderingContext2D): void {
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+
+    const pulse = 1 + Math.sin(this.glowPhase) * 0.14;
+    ctx.fillStyle = `rgba(255,255,255,${0.06 + Math.sin(this.glowPhase) * 0.03})`;
+    ctx.beginPath();
+    ctx.arc(cx, cy - 80, 120 * pulse, 0, Math.PI * 2);
+    ctx.fill();
+
+    drawText(ctx, 'NOVA DASH', cx, cy - 90, {
+      size: 78,
+      color: '#ffffff',
+      strokeColor: '#404040',
+      strokeWidth: 6,
     });
+
+    drawText(ctx, this.statusText, cx, cy - 8, {
+      size: 26,
+      weight: 'normal',
+      color: '#a3a3a3',
+    });
+
+    const barW = 420;
+    ctx.fillStyle = '#171717';
+    ctx.fillRect(cx - barW / 2, cy + 48, barW, 12);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(cx - barW / 2, cy + 48, barW * this.progress, 12);
   }
 }

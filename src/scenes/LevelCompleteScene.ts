@@ -1,16 +1,23 @@
-import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
 import { saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
 import {
-  createNeonButton,
-  createPanel,
-  createPillBadge,
-  createSpaceBackdrop,
+  CanvasGameEngine,
+  GAME_HEIGHT,
+  GAME_WIDTH,
+  GamePointer,
+  GameScene,
+} from '../engine/gameEngine';
+import {
+  ButtonGroup,
+  CanvasButton,
   createStarfield,
-  createText,
-  updateStarfield,
-} from '../ui/uiHelpers';
+  drawPanel,
+  drawPillBadge,
+  drawText,
+  Star,
+  updateAndDrawSpace,
+} from '../ui/canvasUi';
 
 export interface LevelCompleteData {
   sector: number;
@@ -19,104 +26,57 @@ export interface LevelCompleteData {
   revivedThisRun: boolean;
 }
 
-export class LevelCompleteScene extends Phaser.Scene {
-  private stars: Phaser.GameObjects.Image[] = [];
+export class LevelCompleteScene implements GameScene {
+  private stars: Star[] = [];
+  private buttons = new ButtonGroup();
+  private doubleBtn!: CanvasButton;
+  private nextBtn!: CanvasButton;
+
   private sector = 1;
   private score = 0;
   private coinsEarned = 0;
   private revivedThisRun = false;
   private doubled = false;
   private busy = false;
+  private statusText = 'Optional perk or proceed straight to the next sector';
+  private dt = 0;
 
-  constructor() {
-    super({ key: 'LevelCompleteScene' });
-  }
+  constructor(private engine: CanvasGameEngine) {}
 
-  public init(data: LevelCompleteData): void {
-    this.sector = data.sector;
-    this.score = data.score;
-    this.coinsEarned = data.coinsEarned;
-    this.revivedThisRun = data.revivedThisRun;
+  public onEnter(raw?: unknown): void {
+    const data = (raw ?? {}) as Partial<LevelCompleteData>;
+    this.sector = data.sector ?? 1;
+    this.score = data.score ?? 0;
+    this.coinsEarned = data.coinsEarned ?? 0;
+    this.revivedThisRun = Boolean(data.revivedThisRun);
     this.doubled = false;
     this.busy = false;
-  }
+    this.statusText = 'Optional perk or proceed straight to the next sector';
+    this.stars = createStarfield(50);
 
-  public create(): void {
-    const { width, height } = this.scale;
-    createSpaceBackdrop(this);
-    this.stars = createStarfield(this, 50);
-
-    createPanel(this, width / 2, height / 2, 760, 1020, 0x22c55e, 0x050505, 0.96, 40);
-
-    createPillBadge(this, width / 2, 360, 'MISSION COMPLETE', 0x052e16, 0x4ade80, '#86efac', '20px');
-
-    createText(this, width / 2, 438, `SECTOR ${this.sector} CLEARED`, {
-      fontSize: '52px',
-      fontStyle: 'bold',
-      color: '#ffffff',
-    }).setOrigin(0.5);
-
-    // 2-Column Stat Cards
-    createPanel(this, width / 2 - 165, 575, 300, 150, 0x525252, 0x000000, 0.96, 26);
-    createText(this, width / 2 - 165, 540, 'SCORE', {
-      fontSize: '20px',
-      fontStyle: 'bold',
-      color: '#a3a3a3',
-      letterSpacing: 2,
-    }).setOrigin(0.5);
-    createText(this, width / 2 - 165, 594, `${this.score}`, {
-      fontSize: '42px',
-      fontStyle: 'bold',
-      color: '#ffffff',
-    }).setOrigin(0.5);
-
-    createPanel(this, width / 2 + 165, 575, 300, 150, 0xfacc15, 0x000000, 0.96, 26);
-    createText(this, width / 2 + 165, 540, 'COINS', {
-      fontSize: '20px',
-      fontStyle: 'bold',
-      color: '#94a3b8',
-      letterSpacing: 2,
-    }).setOrigin(0.5);
-    const coinsLabel = createText(this, width / 2 + 165, 594, `+${this.coinsEarned}`, {
-      fontSize: '42px',
-      fontStyle: 'bold',
-      color: '#facc15',
-    }).setOrigin(0.5);
-
-    const statusText = createText(
-      this,
-      width / 2,
-      690,
-      'Optional perk or proceed straight to the next sector',
-      {
-        fontSize: '22px',
-        color: '#94a3b8',
-        align: 'center',
-      }
-    ).setOrigin(0.5);
-
-    // Strictly Opt-In Rewarded Ad: 2X Sector Coins
-    const doubleBtn = createNeonButton(
-      this,
-      width / 2,
-      800,
-      640,
-      118,
-      `DOUBLE COINS (+${this.coinsEarned})`,
-      {
-        fill: 0x7c3aed,
-        fillBottom: 0x5b21b6,
-        stroke: 0xd8b4fe,
-        fontSize: '30px',
-        radius: 30,
-        adBadge: true,
-        subtitle: 'Optional video reward',
-      },
-      async () => {
+    this.buttons.clear();
+    this.doubleBtn = this.buttons.add({
+      x: GAME_WIDTH / 2,
+      y: 800,
+      w: 640,
+      h: 118,
+      label:
+        this.coinsEarned > 0
+          ? `DOUBLE COINS (+${this.coinsEarned})`
+          : 'NO COINS TO DOUBLE',
+      fill: 0x7c3aed,
+      fillBottom: 0x5b21b6,
+      stroke: 0xd8b4fe,
+      fontSize: 30,
+      radius: 30,
+      adBadge: true,
+      subtitle: 'Optional video reward',
+      enabled: this.coinsEarned > 0,
+      onClick: async () => {
         if (this.busy || this.doubled || this.coinsEarned <= 0) return;
         this.busy = true;
-        doubleBtn.setEnabled(false);
-        statusText.setText('Requesting optional rewarded ad...');
+        this.doubleBtn.enabled = false;
+        this.statusText = 'Requesting optional rewarded ad...';
 
         const res = await ytPlayables.requestRewardedAd(
           'double-coins-bonus-v1',
@@ -130,83 +90,119 @@ export class LevelCompleteScene extends Phaser.Scene {
           saveManager.get().coins += this.coinsEarned;
           await saveManager.persist();
           soundEngine.playRewardEarned();
-          coinsLabel.setText(`+${this.coinsEarned * 2}`);
-          doubleBtn.setLabel('2X BONUS CLAIMED');
-          statusText.setText('Bonus coins added! Ready for next sector.');
+          this.doubleBtn.label = '2X BONUS CLAIMED';
+          this.statusText = 'Bonus coins added! Ready for next sector.';
         } else {
-          doubleBtn.setEnabled(true);
-          statusText.setText('No ad bonus claimed — tap Next Sector anytime.');
+          this.doubleBtn.enabled = true;
+          this.statusText = 'No ad bonus claimed — tap Next Sector anytime.';
         }
-      }
-    );
-
-    if (this.coinsEarned <= 0) {
-      doubleBtn.setEnabled(false);
-      doubleBtn.setLabel('NO COINS TO DOUBLE');
-    }
-
-    // Clear non-ad path: triggers Interstitial Ad at this natural level breakpoint
-    const nextBtn = createNeonButton(
-      this,
-      width / 2,
-      952,
-      640,
-      118,
-      `NEXT SECTOR (${this.sector + 1})`,
-      {
-        fill: 0x171717,
-        fillBottom: 0x000000,
-        stroke: 0xffffff,
-        fontSize: '34px',
-        radius: 30,
-        icon: 'icon-play',
       },
-      async () => {
+    });
+
+    this.nextBtn = this.buttons.add({
+      x: GAME_WIDTH / 2,
+      y: 952,
+      w: 640,
+      h: 118,
+      label: `NEXT SECTOR (${this.sector + 1})`,
+      fill: 0x171717,
+      fillBottom: 0x000000,
+      stroke: 0xffffff,
+      fontSize: 34,
+      radius: 30,
+      icon: 'play',
+      onClick: async () => {
         if (this.busy) return;
         this.busy = true;
-        nextBtn.setEnabled(false);
-        statusText.setText('Loading next sector...');
+        this.nextBtn.enabled = false;
+        this.statusText = 'Loading next sector...';
 
         await ytPlayables.requestInterstitialAd(`sector-${this.sector}-complete`);
 
-        this.scene.start('GameScene', {
+        this.engine.start('GameScene', {
           sector: this.sector + 1,
           score: this.score,
           revivedThisRun: this.revivedThisRun,
         });
-      }
-    );
+      },
+    });
 
-    createNeonButton(
-      this,
-      width / 2 - 165,
-      1104,
-      305,
-      92,
-      'HANGAR',
-      { fill: 0x0d0d0d, fillBottom: 0x000000, stroke: 0x737373, fontSize: '28px', radius: 26 },
-      () => {
-        if (this.busy) return;
-        this.scene.start('HangarScene');
-      }
-    );
+    this.buttons.add({
+      x: GAME_WIDTH / 2 - 165,
+      y: 1104,
+      w: 305,
+      h: 92,
+      label: 'HANGAR',
+      fill: 0x0d0d0d,
+      fillBottom: 0x000000,
+      stroke: 0x737373,
+      fontSize: 28,
+      radius: 26,
+      onClick: () => {
+        if (!this.busy) this.engine.start('HangarScene');
+      },
+    });
 
-    createNeonButton(
-      this,
-      width / 2 + 165,
-      1104,
-      305,
-      92,
-      'MAIN MENU',
-      { fill: 0x0a0a0a, fillBottom: 0x000000, stroke: 0x404040, fontSize: '28px', radius: 26 },
-      () => {
-        if (this.busy) return;
-        this.scene.start('MenuScene');
-      }
-    );
+    this.buttons.add({
+      x: GAME_WIDTH / 2 + 165,
+      y: 1104,
+      w: 305,
+      h: 92,
+      label: 'MAIN MENU',
+      fill: 0x0a0a0a,
+      fillBottom: 0x000000,
+      stroke: 0x404040,
+      fontSize: 28,
+      radius: 26,
+      onClick: () => {
+        if (!this.busy) this.engine.start('MenuScene');
+      },
+    });
   }
 
-  public update(_time: number, delta: number): void {
-    updateStarfield(this, this.stars, delta / 1000, 0.8);
+  public onPointerDown(p: GamePointer): void {
+    this.buttons.handlePointerDown(p);
+  }
+
+  public onPointerMove(p: GamePointer): void {
+    this.buttons.handlePointerMove(p);
+  }
+
+  public onPointerUp(p: GamePointer): void {
+    this.buttons.handlePointerUp(p);
+  }
+
+  public update(dt: number): void {
+    this.dt = dt;
+  }
+
+  public render(ctx: CanvasRenderingContext2D): void {
+    const cx = GAME_WIDTH / 2;
+    const cy = GAME_HEIGHT / 2;
+    updateAndDrawSpace(ctx, this.stars, this.dt, 0.8);
+
+    drawPanel(ctx, cx, cy, 760, 1020, 0x22c55e, 0x050505, 0.96, 40);
+    drawPillBadge(ctx, cx, 360, 'MISSION COMPLETE', 0x052e16, 0x4ade80, '#86efac', 20);
+    drawText(ctx, `SECTOR ${this.sector} CLEARED`, cx, 438, {
+      size: 52,
+      color: '#ffffff',
+    });
+
+    drawPanel(ctx, cx - 165, 575, 300, 150, 0x525252, 0x000000, 0.96, 26);
+    drawText(ctx, 'SCORE', cx - 165, 540, { size: 20, color: '#a3a3a3' });
+    drawText(ctx, `${this.score}`, cx - 165, 594, { size: 42, color: '#ffffff' });
+
+    drawPanel(ctx, cx + 165, 575, 300, 150, 0xfacc15, 0x000000, 0.96, 26);
+    drawText(ctx, 'COINS', cx + 165, 540, { size: 20, color: '#a3a3a3' });
+    const displayCoins = this.doubled ? this.coinsEarned * 2 : this.coinsEarned;
+    drawText(ctx, `+${displayCoins}`, cx + 165, 594, { size: 42, color: '#facc15' });
+
+    drawText(ctx, this.statusText, cx, 690, {
+      size: 22,
+      weight: 'normal',
+      color: '#94a3b8',
+    });
+
+    this.buttons.draw(ctx);
   }
 }
