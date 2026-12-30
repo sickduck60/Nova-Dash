@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { ytPlayables } from '../sdk/ytPlayables';
-import { saveManager } from '../state/saveData';
+import { countAffordableUpgrades, saveManager } from '../state/saveData';
 import { soundEngine } from '../audio/soundEngine';
 import {
   createNeonButton,
@@ -15,6 +15,7 @@ import {
 
 export class MenuScene extends Phaser.Scene {
   private stars: Phaser.GameObjects.Image[] = [];
+  private radarRing?: Phaser.GameObjects.Graphics;
 
   constructor() {
     super({ key: 'MenuScene' });
@@ -31,9 +32,9 @@ export class MenuScene extends Phaser.Scene {
     this.createSoundPill(width - 68, 72);
 
     // Hero title + pill subtitle
-    createPillBadge(this, width / 2, 148, 'ARCADE SECTOR RUNNER', 0x0f172a, 0x38bdf8, '#7dd3fc', '18px');
+    createPillBadge(this, width / 2, 142, 'ARCADE SECTOR RUNNER', 0x0f172a, 0x38bdf8, '#7dd3fc', '18px');
 
-    createText(this, width / 2, 232, 'NOVA DASH', {
+    createText(this, width / 2, 224, 'NOVA DASH', {
       fontSize: '94px',
       fontStyle: 'bold',
       color: '#f8fafc',
@@ -41,56 +42,62 @@ export class MenuScene extends Phaser.Scene {
       strokeThickness: 8,
     }).setOrigin(0.5);
 
-    // Orbital ring + live thruster particles + floating ship preview
-    const ringOuter = this.add.circle(width / 2, 475, 134, 0x0ea5e9, 0.06).setStrokeStyle(2, 0x38bdf8, 0.25);
-    const ringInner = this.add.circle(width / 2, 475, 92, 0x7c3aed, 0.07).setStrokeStyle(2, 0xa855f7, 0.22);
+    // Dynamic Hero Ship Showcase: rotating radar ring + thruster glow + particle stream
+    const heroY = 470;
+    this.add.circle(width / 2, heroY, 152, 0x0ea5e9, 0.06).setStrokeStyle(2, 0x38bdf8, 0.18);
+    this.radarRing = this.buildRadarRing(width / 2, heroY);
+
+    const engineGlowOuter = this.add.circle(width / 2, heroY + 62, 54, 0x0ea5e9, 0.22);
+    const engineGlowCore = this.add.circle(width / 2, heroY + 56, 26, 0xfacc15, 0.42);
     this.tweens.add({
-      targets: [ringOuter, ringInner],
-      scale: 1.06,
-      duration: 1800,
+      targets: [engineGlowOuter, engineGlowCore],
+      scale: 1.25,
+      alpha: 0.55,
+      duration: 420,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
 
-    const ship = this.add.image(width / 2, 468, 'player-ship').setScale(1.65);
+    const ship = this.add.image(width / 2, heroY - 6, 'player-ship').setScale(1.95);
     const thruster = this.add.particles(0, 0, 'particle-spark', {
-      speedY: { min: 130, max: 240 },
-      speedX: { min: -35, max: 35 },
-      scale: { start: 0.75, end: 0 },
-      alpha: { start: 0.85, end: 0 },
-      lifespan: 420,
-      frequency: 45,
-      tint: [0x38bdf8, 0xfacc15],
+      speedY: { min: 170, max: 290 },
+      speedX: { min: -42, max: 42 },
+      scale: { start: 0.9, end: 0 },
+      alpha: { start: 0.95, end: 0 },
+      lifespan: 460,
+      frequency: 35,
+      tint: [0x38bdf8, 0xfacc15, 0xffffff],
       follow: ship,
-      followOffset: { x: 0, y: 66 },
+      followOffset: { x: 0, y: 78 },
     });
     thruster.setDepth(ship.depth - 1);
 
     this.tweens.add({
       targets: ship,
-      y: 446,
-      duration: 1400,
+      y: heroY - 26,
+      angle: { from: -2.2, to: 2.2 },
+      duration: 1500,
       yoyo: true,
       repeat: -1,
       ease: 'Sine.easeInOut',
     });
 
     // 3 Glassmorphic Stat Tiles
-    const tileY = 735;
+    const tileY = 740;
     const tileW = 244;
     const tileH = 166;
     this.createStatTile(width / 2 - 266, tileY, tileW, tileH, 'icon-trophy', 'BEST', `${save.highScore}`, '#f8fafc', 0xfacc15);
     this.createStatTile(width / 2, tileY, tileW, tileH, 'icon-shield', 'SECTOR', `${save.highestSector}`, '#38bdf8', 0x38bdf8);
     this.createStatTile(width / 2 + 266, tileY, tileW, tileH, 'coin', 'COINS', `${save.coins}`, '#facc15', 0xfacc15);
 
-    // Primary Launch CTA
+    // Primary Launch CTA (punchy, clean, no low-contrast subtext)
     createNeonButton(
       this,
       width / 2,
-      942,
+      944,
       680,
-      128,
+      118,
       `LAUNCH SECTOR ${save.highestSector}`,
       {
         fill: 0x0ea5e9,
@@ -99,7 +106,6 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '38px',
         radius: 34,
         icon: 'icon-play',
-        subtitle: 'Tap to deploy • Auto-fire active',
       },
       () => {
         this.scene.start('GameScene', {
@@ -110,19 +116,13 @@ export class MenuScene extends Phaser.Scene {
       }
     );
 
-    // Hangar & Upgrades Card Button
-    const upgradeTotal =
-      save.upgrades.hull +
-      save.upgrades.fireRate +
-      save.upgrades.magnet +
-      save.upgrades.spread;
-
-    createNeonButton(
+    // Hangar CTA with dynamic notification pill when upgrades are affordable
+    const hangarBtn = createNeonButton(
       this,
       width / 2,
-      1108,
+      1098,
       680,
-      114,
+      108,
       'SHIP HANGAR & PERKS',
       {
         fill: 0x1e1b4b,
@@ -131,28 +131,69 @@ export class MenuScene extends Phaser.Scene {
         fontSize: '32px',
         radius: 30,
         icon: 'icon-bolt',
-        subtitle: `${upgradeTotal}/15 Upgrades Installed • +100 Coin Drop`,
       },
       () => {
         this.scene.start('HangarScene');
       }
     );
 
-    // Controls hint
-    createText(
-      this,
-      width / 2,
-      1262,
-      'Touch & drag anywhere (or WASD / Arrows) to steer',
-      {
-        fontSize: '23px',
-        color: '#94a3b8',
-        align: 'center',
-      }
-    ).setOrigin(0.5);
+    const affordable = countAffordableUpgrades(save);
+    if (affordable > 0) {
+      const badge = createPillBadge(
+        this,
+        width / 2 + 265,
+        1048,
+        `${affordable} READY`,
+        0x16a34a,
+        0x86efac,
+        '#ffffff',
+        '17px'
+      );
+      badge.setDepth(hangarBtn.container.depth + 2);
+      this.tweens.add({
+        targets: badge,
+        scale: 1.08,
+        duration: 700,
+        yoyo: true,
+        repeat: -1,
+        ease: 'Sine.easeInOut',
+      });
+    }
+
+    // Input-aware control hint (mobile touch vs desktop)
+    const isCoarseTouch =
+      (typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)')?.matches) ||
+      (!this.sys.game.device.os.desktop && this.sys.game.device.input.touch);
+    const controlHint = isCoarseTouch
+      ? 'Touch & drag anywhere to steer'
+      : 'Drag with mouse or use WASD / Arrows';
+
+    createText(this, width / 2, 1236, controlHint, {
+      fontSize: '23px',
+      color: '#94a3b8',
+      align: 'center',
+    }).setOrigin(0.5);
 
     // Signal gameReady ONLY once interactive menu is rendered
     ytPlayables.signalGameReady();
+  }
+
+  private buildRadarRing(x: number, y: number): Phaser.GameObjects.Graphics {
+    const g = this.add.graphics({ x, y });
+    g.lineStyle(3, 0x38bdf8, 0.45);
+    for (let i = 0; i < 4; i++) {
+      const start = i * (Math.PI / 2) + 0.16;
+      const end = start + Math.PI / 2 - 0.32;
+      g.beginPath();
+      g.arc(0, 0, 122, start, end, false);
+      g.strokePath();
+    }
+    g.lineStyle(2, 0xa855f7, 0.4);
+    for (let i = 0; i < 4; i++) {
+      const a = i * (Math.PI / 2);
+      g.lineBetween(Math.cos(a) * 112, Math.sin(a) * 112, Math.cos(a) * 134, Math.sin(a) * 134);
+    }
+    return g;
   }
 
   private createStatTile(
@@ -218,6 +259,10 @@ export class MenuScene extends Phaser.Scene {
   }
 
   public update(_time: number, delta: number): void {
-    updateStarfield(this, this.stars, delta / 1000, 0.9);
+    const dt = delta / 1000;
+    updateStarfield(this, this.stars, dt, 0.9);
+    if (this.radarRing) {
+      this.radarRing.rotation += 0.45 * dt;
+    }
   }
 }

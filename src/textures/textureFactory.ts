@@ -260,4 +260,46 @@ export function generateGameTextures(scene: Phaser.Scene): void {
   pauseIcon.fillRoundedRect(27, 11, 8, 26, 3);
   pauseIcon.generateTexture('icon-pause', 48, 48);
   pauseIcon.destroy();
+
+  // Back arrow icon
+  const backIcon = scene.make.graphics({ x: 0, y: 0 });
+  backIcon.lineStyle(5, 0xe2e8f0, 1);
+  backIcon.lineBetween(34, 24, 14, 24);
+  backIcon.lineBetween(23, 14, 13, 24);
+  backIcon.lineBetween(23, 34, 13, 24);
+  backIcon.generateTexture('icon-back', 48, 48);
+  backIcon.destroy();
+
+  // Restart circular arrow icon
+  const restartIcon = scene.make.graphics({ x: 0, y: 0 });
+  restartIcon.lineStyle(4.5, 0xe2e8f0, 1);
+  restartIcon.beginPath();
+  restartIcon.arc(24, 24, 13, -0.4, Math.PI * 1.45, false);
+  restartIcon.strokePath();
+  restartIcon.fillStyle(0xe2e8f0, 1);
+  restartIcon.fillTriangle(36, 13, 39, 24, 28, 21);
+  restartIcon.generateTexture('icon-restart', 48, 48);
+  restartIcon.destroy();
+
+  // Boss target icon for progress bar
+  const bossIcon = scene.make.graphics({ x: 0, y: 0 });
+  bossIcon.fillStyle(0xef4444, 0.3);
+  bossIcon.fillCircle(24, 24, 18);
+  bossIcon.fillStyle(0xf87171, 1);
+  bossIcon.fillCircle(24, 24, 12);
+  bossIcon.lineStyle(3, 0xfecaca, 1);
+  bossIcon.strokeCircle(24, 24, 12);
+  bossIcon.fillStyle(0xffffff, 1);
+  bossIcon.fillCircle(24, 24, 4);
+  bossIcon.generateTexture('icon-boss', 48, 48);
+  bossIcon.destroy();
+
+  // Mini ship chevron icon for progress bar
+  const chevronIcon = scene.make.graphics({ x: 0, y: 0 });
+  chevronIcon.fillStyle(0x38bdf8, 1);
+  chevronIcon.fillTriangle(38, 24, 12, 11, 18, 24);
+  chevronIcon.fillStyle(0xbae6fd, 1);
+  chevronIcon.fillTriangle(38, 24, 18, 24, 12, 37);
+  chevronIcon.generateTexture('icon-chevron', 48, 48);
+  chevronIcon.destroy();
 }

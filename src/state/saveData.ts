@@ -7,6 +7,75 @@ export interface UpgradeLevels {
   spread: number;    // Multi-shot barrels (0..2)
 }
 
+export interface UpgradeSpec {
+  key: keyof UpgradeLevels;
+  title: string;
+  desc: string;
+  icon: string;
+  accent: number;
+  maxLevel: number;
+  baseCost: number;
+  costStep: number;
+}
+
+export const UPGRADE_SPECS: UpgradeSpec[] = [
+  {
+    key: 'hull',
+    title: 'Hull Shield',
+    desc: '+1 Max Shield Hit per run',
+    icon: 'icon-shield',
+    accent: 0x38bdf8,
+    maxLevel: 4,
+    baseCost: 60,
+    costStep: 70,
+  },
+  {
+    key: 'fireRate',
+    title: 'Pulse Cannon',
+    desc: 'Faster plasma fire rate',
+    icon: 'icon-bolt',
+    accent: 0x22d3ee,
+    maxLevel: 5,
+    baseCost: 50,
+    costStep: 60,
+  },
+  {
+    key: 'magnet',
+    title: 'Star Magnet',
+    desc: 'Wider coin pickup radius',
+    icon: 'icon-magnet',
+    accent: 0xf472b6,
+    maxLevel: 4,
+    baseCost: 45,
+    costStep: 55,
+  },
+  {
+    key: 'spread',
+    title: 'Multi-Barrel',
+    desc: 'Add twin / triple blasters',
+    icon: 'icon-barrel',
+    accent: 0xa855f7,
+    maxLevel: 2,
+    baseCost: 150,
+    costStep: 200,
+  },
+];
+
+export function getUpgradeCost(spec: UpgradeSpec, level: number): number {
+  return spec.baseCost + level * spec.costStep;
+}
+
+export function countAffordableUpgrades(save: PlayerSaveData): number {
+  let count = 0;
+  for (const spec of UPGRADE_SPECS) {
+    const lv = save.upgrades[spec.key];
+    if (lv < spec.maxLevel && save.coins >= getUpgradeCost(spec, lv)) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
 export interface PlayerSaveData {
   highScore: number;
   highestSector: number;

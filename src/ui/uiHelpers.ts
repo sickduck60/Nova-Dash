@@ -28,6 +28,8 @@ export interface ButtonStyle {
   fontSize?: string;
   radius?: number;
   icon?: string;
+  iconScale?: number;
+  iconGap?: number;
   adBadge?: boolean;
   subtitle?: string;
 }
@@ -38,6 +40,7 @@ export interface NeonButtonHandle {
   setEnabled: (enabled: boolean) => void;
   setLabel: (text: string) => void;
   setIcon: (textureKey: string) => void;
+  setStyleColors: (fill: number, fillBottom: number, stroke: number) => void;
 }
 
 function darkenColor(hex: number, factor = 0.68): number {
@@ -58,42 +61,42 @@ export function createNeonButton(
   onClick: () => void
 ): NeonButtonHandle {
   const radius = style.radius ?? 28;
-  const bottomFill = style.fillBottom ?? darkenColor(style.fill, 0.72);
   const container = scene.add.container(x, y);
 
   const bg = scene.add.graphics();
-  // Soft drop shadow
-  bg.fillStyle(0x020617, 0.55);
-  bg.fillRoundedRect(-width / 2, -height / 2 + 8, width, height, radius);
-  // Subtle outer glow
-  bg.lineStyle(10, style.stroke, 0.14);
-  bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
-  // Gradient body
-  bg.fillGradientStyle(style.fill, style.fill, bottomFill, bottomFill, 0.98);
-  bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
-  // Crisp border
-  bg.lineStyle(3, style.stroke, 0.95);
-  bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
-  // Top specular highlight
-  bg.lineStyle(2, 0xffffff, 0.22);
-  bg.lineBetween(
-    -width / 2 + radius,
-    -height / 2 + 3,
-    width / 2 - radius,
-    -height / 2 + 3
-  );
+  const drawButtonBg = (fillTop: number, fillBot: number | undefined, stroke: number) => {
+    const bot = fillBot ?? darkenColor(fillTop, 0.72);
+    bg.clear();
+    bg.fillStyle(0x020617, 0.55);
+    bg.fillRoundedRect(-width / 2, -height / 2 + 8, width, height, radius);
+    bg.lineStyle(10, stroke, 0.14);
+    bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
+    bg.fillGradientStyle(fillTop, fillTop, bot, bot, 0.98);
+    bg.fillRoundedRect(-width / 2, -height / 2, width, height, radius);
+    bg.lineStyle(3, stroke, 0.95);
+    bg.strokeRoundedRect(-width / 2, -height / 2, width, height, radius);
+    bg.lineStyle(2, 0xffffff, 0.22);
+    bg.lineBetween(
+      -width / 2 + radius,
+      -height / 2 + 3,
+      width / 2 - radius,
+      -height / 2 + 3
+    );
+  };
+  drawButtonBg(style.fill, style.fillBottom, style.stroke);
 
   const items: Phaser.GameObjects.GameObject[] = [bg];
 
   let labelX = 0;
   let iconImage: Phaser.GameObjects.Image | undefined;
   if (style.icon) {
+    const iconX = style.iconGap !== undefined ? -style.iconGap : -width / 2 + 48;
     iconImage = scene.add
-      .image(-width / 2 + 48, 0, style.icon)
-      .setScale(0.75)
+      .image(iconX, 0, style.icon)
+      .setScale(style.iconScale ?? 0.75)
       .setOrigin(0.5);
     items.push(iconImage);
-    labelX = 14;
+    labelX = style.iconGap !== undefined ? 20 : 14;
   }
 
   if (style.adBadge) {
@@ -203,6 +206,9 @@ export function createNeonButton(
     },
     setIcon(textureKey: string) {
       iconImage?.setTexture(textureKey);
+    },
+    setStyleColors(fill: number, fillBottom: number, stroke: number) {
+      drawButtonBg(fill, fillBottom, stroke);
     },
   };
 }
