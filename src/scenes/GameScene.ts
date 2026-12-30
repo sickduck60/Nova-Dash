@@ -917,6 +917,7 @@ export class GameScene extends Phaser.Scene {
     if (this.ended) return;
     this.ended = true;
     this.physics.world.pause();
+    void ytPlayables.sendScore(this.score);
 
     this.scene.pause();
     this.scene.launch('GameOverScene', {

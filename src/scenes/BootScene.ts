@@ -55,6 +55,7 @@ export class BootScene extends Phaser.Scene {
       statusText.setText('Loading Cloud Save...');
       const save = await saveManager.load();
       soundEngine.init(save.mutedByUser);
+      await saveManager.persist();
       barFill.width = barW;
 
       this.scene.start('MenuScene');
