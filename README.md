@@ -8,7 +8,7 @@ A fast-paced, endless 2D arcade sector shooter built with **zero-dependency Vani
 
 ## Features
 
-- **Endless Escalating Sectors & Bosses:** Fight through Drones, Chargers, and Heavy Spinners (Sector 2+) before facing each Sector Boss, with a live wave progress chevron and boss target HUD.
+- **Endless Escalating Sectors & Bosses:** Fight through Drones, Chargers, aiming Gunner interceptors (that shoot back), and Heavy Spinners (Sector 2+) before facing each Sector Boss, with a live wave progress chevron and boss target HUD.
 - **Touch & Desktop Controls:** 1:1 relative thumb-drag steering (`1.15×` touch sensitivity, multi-touch pointer tracking) plus mouse drag and `WASD` / Arrow keys with auto-fire.
 - **Ship Hangar & Upgrades:** Spend Star Coins earned in battle on **Hull Shield**, **Pulse Cannon**, **Star Magnet**, and **Multi-Barrel** upgrades.
 - **Zero-Dependency Audio & Visuals:** Procedural Web Audio synthesizer (with DynamicsCompressor + Pause menu & Main Menu sound toggles) and `2×` procedural vector sprites—zero external runtime asset or font requests.

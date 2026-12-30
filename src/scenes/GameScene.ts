@@ -25,6 +25,7 @@ import {
   drawEnemyBoss,
   drawEnemyCharger,
   drawEnemyDrone,
+  drawEnemyGunner,
   drawEnemyOrb,
   drawEnemySpinner,
   drawLaserBolt,
@@ -38,7 +39,7 @@ export interface GameSceneData {
   revivedThisRun: boolean;
 }
 
-type EnemyKind = 'drone' | 'charger' | 'spinner' | 'boss';
+type EnemyKind = 'drone' | 'charger' | 'spinner' | 'gunner' | 'boss';
 
 interface Bullet {
   x: number;
@@ -61,6 +62,9 @@ interface Enemy {
   rotation: number;
   dir: number;
   flashUntil: number;
+  nextShotAt?: number;
+  shotsLeft?: number;
+  targetY?: number;
 }
 
 interface Orb {
@@ -480,9 +484,11 @@ export class GameScene implements IGameScene {
     const roll = Math.random();
 
     let kind: EnemyKind = 'drone';
-    if (roll > 0.78 && this.sector >= 2) {
+    if (roll > 0.8 && this.sector >= 2) {
       kind = 'spinner';
-    } else if (roll > 0.5) {
+    } else if (roll > 0.58) {
+      kind = 'gunner';
+    } else if (roll > 0.36) {
       kind = 'charger';
     }
 
@@ -516,6 +522,24 @@ export class GameScene implements IGameScene {
         rotation: 0,
         dir: 1,
         flashUntil: 0,
+      });
+    } else if (kind === 'gunner') {
+      this.enemies.push({
+        kind,
+        x: clamp(x, 96, GAME_WIDTH - 96),
+        y: -54,
+        vx: 0,
+        vy: 230 + this.sector * 16,
+        r: 32,
+        hp: 3 + Math.floor(this.sector / 2),
+        coins: 3,
+        points: 75,
+        rotation: 0,
+        dir: Math.random() < 0.5 ? -1 : 1,
+        flashUntil: 0,
+        nextShotAt: this.elapsedMs + 950,
+        shotsLeft: 3,
+        targetY: 270 + Math.random() * 210,
       });
     } else {
       this.enemies.push({
@@ -572,6 +596,36 @@ export class GameScene implements IGameScene {
       const e = this.enemies[i];
       if (e.kind === 'spinner') {
         e.rotation += 2.6 * dt;
+      } else if (e.kind === 'gunner') {
+        const stopY = e.targetY ?? 340;
+        const shotsLeft = e.shotsLeft ?? 0;
+        if (e.y < stopY) {
+          e.vy = 230 + this.sector * 16;
+          e.vx = 0;
+        } else if (shotsLeft > 0) {
+          e.vy = 0;
+          e.vx = e.dir * (120 + this.sector * 12);
+          if (e.x > GAME_WIDTH - 80) e.dir = -1;
+          if (e.x < 80) e.dir = 1;
+
+          if (e.nextShotAt !== undefined && this.elapsedMs >= e.nextShotAt) {
+            e.shotsLeft = shotsLeft - 1;
+            e.nextShotAt = this.elapsedMs + Math.max(1050, 1650 - this.sector * 75);
+            const angle = Math.atan2(this.playerY - e.y, this.playerX - e.x);
+            const orbSpd = 380 + this.sector * 24;
+            this.orbs.push({
+              x: e.x,
+              y: e.y + 24,
+              vx: Math.cos(angle) * orbSpd,
+              vy: Math.sin(angle) * orbSpd,
+              r: 12,
+            });
+          }
+        } else {
+          // Retreats downward after finishing volley
+          e.vx = 0;
+          e.vy = 260 + this.sector * 20;
+        }
       } else if (e.kind === 'boss') {
         if (e.y < 310) {
           e.vx = 0;
@@ -849,7 +903,13 @@ export class GameScene implements IGameScene {
       if (e.kind === 'drone') drawEnemyDrone(ctx, e.x, e.y, flash);
       else if (e.kind === 'charger') drawEnemyCharger(ctx, e.x, e.y, flash);
       else if (e.kind === 'spinner') drawEnemySpinner(ctx, e.x, e.y, e.rotation, flash);
-      else drawEnemyBoss(ctx, e.x, e.y, flash);
+      else if (e.kind === 'gunner') {
+        const charging =
+          (e.shotsLeft ?? 0) > 0 &&
+          e.nextShotAt !== undefined &&
+          e.nextShotAt - this.elapsedMs < 350;
+        drawEnemyGunner(ctx, e.x, e.y, flash, charging);
+      } else drawEnemyBoss(ctx, e.x, e.y, flash);
     }
 
     // Sparks

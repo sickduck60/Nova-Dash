@@ -179,6 +179,56 @@ export function drawEnemySpinner(
   ctx.restore();
 }
 
+export function drawEnemyGunner(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  flash = false,
+  charging = false
+): void {
+  ctx.save();
+  ctx.translate(x, y);
+
+  ctx.fillStyle = flash ? 'rgba(255,255,255,0.4)' : 'rgba(16,185,129,0.24)';
+  ctx.beginPath();
+  ctx.arc(0, 0, 38, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Twin side wings & cannon pods
+  ctx.fillStyle = flash ? '#ffffff' : '#059669';
+  ctx.beginPath();
+  ctx.moveTo(-34, -8);
+  ctx.lineTo(-14, -28);
+  ctx.lineTo(14, -28);
+  ctx.lineTo(34, -8);
+  ctx.lineTo(26, 22);
+  ctx.lineTo(12, 14);
+  ctx.lineTo(0, 30);
+  ctx.lineTo(-12, 14);
+  ctx.lineTo(-26, 22);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.strokeStyle = flash ? '#ffffff' : '#6ee7b7';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  // Twin cannon tips
+  ctx.fillStyle = charging ? '#fde047' : '#f43f5e';
+  ctx.beginPath();
+  ctx.arc(-20, 22, charging ? 6.5 : 4.5, 0, Math.PI * 2);
+  ctx.arc(20, 22, charging ? 6.5 : 4.5, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Cockpit core
+  ctx.fillStyle = charging ? '#f87171' : '#ffffff';
+  ctx.beginPath();
+  ctx.arc(0, -2, 9, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+}
+
 export function drawEnemyBoss(
   ctx: CanvasRenderingContext2D,
   x: number,
